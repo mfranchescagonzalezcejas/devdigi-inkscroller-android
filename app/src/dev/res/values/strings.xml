@@ -1,3 +1,3 @@
 <resources>
-    <string name="app_name">InkScroller DEV</string>
+    <string name="app_name" translatable="false">InkScroller DEV</string>
 </resources>

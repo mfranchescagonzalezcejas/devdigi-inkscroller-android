@@ -149,3 +149,10 @@ retained privately outside the temporary build directory.
 
 See the ODD task for artifact identity and limitations.
 No complete accessibility-conformance claim is made.
+
+### WU1.4K final acceptance — 2026-12-16
+
+Owner reported PASS for all four individual compact components in both themes (8/8).
+MR !4 integrated the reviewed tree into develop at `98fddf7113e648a7bd184cae43043053b9c6cf3b`.
+This supersedes the earlier pending individual-preview and integration status.
+The acceptance is scoped to the tested foundation, not future feature screens.

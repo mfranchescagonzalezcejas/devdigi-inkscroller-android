@@ -660,9 +660,9 @@ Acceptance:
 - [x] Instrumentation APK compilation.
 - [x] Device click/disabled/focus and constrained 200% scroll tests.
 - [x] Owner verification of visible keyboard focus.
-- [ ] Individual component preview review.
+- [x] Individual component preview review.
 - [x] Manual TalkBack and landscape scrolling verification.
-- [ ] Owner review and merge request.
+- [x] Owner review and merge request.
 
 No new dependencies, palette changes, app features, signing or release work.
 
@@ -729,5 +729,94 @@ claim is made.
 
 No palette, typography, dependency, signing, release
 or infrastructure changes.
+
+Merge request review and integration remain pending.
+
+### WU1.4K integration and acceptance — 2026-12-16
+
+MR !4 merged into develop at `98fddf7113e648a7bd184cae43043053b9c6cf3b`.
+Reviewed tree `e4d4fa1169aad67c42564d339ea19ad48d91faa3` preserved.
+18 JVM and 6 instrumentation tests passed; archived recovered APK revalidation passed.
+Owner reported 7/7 manual accessibility and 8/8 compact individual preview checks.
+Original eight gallery previews were previously reviewed. The individual preview result
+is owner-reported, not independently inspected. No complete accessibility claim.
+Local integration and evidence checksums passed; main unchanged.
+This supersedes earlier pending integration and visual acceptance statements.
+
+## WU1.5A/B — Source route contract and initial shell candidate
+
+See `docs/migration/wu1-navigation-contract.md` for the pinned Flutter route mapping.
+Implement the four typed roots, state-saving navigation options, and a provisional
+compact bottom bar / expanded rail with localized labels and placeholder content.
+Seven remaining typed keys are not registered or exposed. No fake authentication.
+Use existing tokens and dependencies; no new library or feature behavior.
+
+Acceptance:
+- [x] Source route inventory and first implementation prepared.
+- [x] DEV build, lint and JVM tests.
+- [x] Device navigation and regression tests.
+- [x] Owner-reported phone visual review and TalkBack.
+- [ ] Expanded/tablet review and navigation keyboard focus.
+- [x] Owner-reported selected-tab restoration after rotation and theme change.
+- [ ] Automated Activity recreation and future per-tab content restoration.
+- [ ] Owner review and integration.
+
+### WU1.5 validation — 2026-12-16
+
+The initial DEV build reached Android Lint with two
+MissingTranslation errors for app_name.
+
+Both were resolved by marking the existing brand names
+as non-translatable in main, dev and staging resources.
+No brand value, navigation code, dependency or lint rule
+was changed during recovery.
+
+Automated validation:
+
+- DEV build, AAR metadata and lint: PASS.
+- JVM tests: 18/18.
+- Samsung SM-S938B, Android 17 / API 37.
+- Connected instrumentation: 8/8.
+- Four-tab navigation, selection and reselection: PASS.
+- Back navigation to Home: PASS.
+- Koin and Design System regression tests: PASS.
+- Private APK archive and checksum verification: PASS.
+- Validated staged tree: eb16fadf9188fd717803c1ea6e6daaf709534176.
+
+Owner-reported manual acceptance:
+
+- Dark and Light portrait: PASS.
+- Dark and Light landscape: PASS.
+- Navigation without clipping or overlap: PASS.
+- Switching between all four tabs: PASS.
+- Selected Library tab retained after rotation: PASS.
+- Selected tab retained after theme change: PASS.
+- Back navigation to Home: PASS.
+- TalkBack selected-tab announcement: PASS.
+- Navigation with enlarged text: PASS.
+
+Total: 26 automated tests and 11 manual checks passed.
+
+Manual results are owner-reported; screenshots were not
+independently inspected for this shell candidate.
+
+Remaining verification:
+
+- Expanded/tablet rendering.
+- Keyboard focus of navigation items.
+- Automated Activity recreation.
+- Per-tab content state restoration when real features exist.
+- Child navigation stacks and secondary destinations.
+
+Only four root destinations are registered. Seven typed
+route keys remain reserved for later feature implementation.
+
+The two DesignSystemPreview scroll regression tests are
+retained temporarily. Replace them with equivalent tests
+of real feature screens when those screens are available.
+Token, button interaction and focus tests remain useful.
+
+No full accessibility, feature parity or production
+readiness claim is made.
 
 Merge request review and integration remain pending.

@@ -1,0 +1,7 @@
+<resources>
+    <string name="nav_home">Inicio</string>
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="shell_placeholder">Migración de esta funcionalidad pendiente.</string>
+</resources>
