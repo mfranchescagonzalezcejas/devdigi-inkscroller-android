@@ -1,0 +1,73 @@
+# WU1.7 — ordinary development quality gates
+
+## Local entry point
+
+Run `tools/validate` on an owner-reviewed, clean or fully staged source candidate.
+Default mode uses the cached Gradle toolchain and dependencies. For an explicitly
+approved dependency-resolution run, use `tools/validate --resolve-dependencies`.
+Neither mode configures or contacts the InkScroller backend by design. Do not run
+unreviewed candidate code on a personal development machine.
+
+| Gate | Ordinary validation |
+| --- | --- |
+| Source identity | HEAD, local develop merge base and staged tree recorded |
+| Change hygiene | Git diff whitespace check against merge base |
+| Secret scanning | Gitleaks scan of tracked source archive, redacted output |
+| Validator correctness | Nine synthetic Python report-parser tests |
+| Build | DEV AAR metadata and debug APK assembly |
+| JVM | DEV JVM suite, fresh test task, no failures/errors/skips; minimum 28 |
+| Static analysis | DEV Android Lint; existing policy, no new formatter |
+| Device test compilation | DEV Android test APK assembly only |
+| Evidence | Private logs, JVM reports, available lint reports, both APKs and checksums |
+
+A successful ordinary gate does not establish a fresh device test, real backend
+availability, STAGING/PRO readiness, release signing or production acceptance.
+Checksums detect accidental changes; they are not signatures or trusted attestations.
+The local gate is not hermetic: it uses the host SDK/JDK, Gradle cache and local
+configuration. Existing Gradle deprecation warnings remain for toolchain review.
+The scan covers the archived tracked snapshot, not Git history or ignored files.
+
+The opt-in live health test must not be required by ordinary CI. Connected tests,
+manual visual/accessibility review and real DEV health are separate procedures.
+Keep the two temporary DesignSystemPreview scroll tests until real feature tests
+replace their coverage. No repetitive manual preview validation is required for
+non-UI changes.
+
+## Jenkins adoption (not deployed)
+
+Reuse the controller/agent architecture from DevDigi Music, not its release
+promotion or signing implementation. GitLab is authoritative; GitHub is a mirror.
+The native Android project ID is 90401187. Before enabling Jenkins:
+
+- Inspect the active controller and worker isolation, SDK/JDK, cache and credentials.
+- Controller-owned orchestration must bind authorized project, MR and exact SHA/tree.
+- Candidate-controlled code is not an authorization boundary. Do not run arbitrary
+  forks or MR Jenkinsfiles on the controller or privileged personal agent.
+- Use an isolated worker with no signing keys, host home, Docker socket, production
+  credentials or status-publishing token. Provision dependency/toolchain access
+  explicitly. Local validator success alone cannot establish CI trust.
+- Publish commit status from trusted orchestration only after validating identity
+  and outcome; keep failures and unavailable prerequisites distinct.
+- Keep evidence private; public source visibility is not public artifact authority.
+- Start with ordinary DEV build/test/lint, no release job, no production requests,
+  no automatic merge. Verify red/green behavior before enforcing a required check.
+
+Formatting tools, additional static analysis, coverage gates, dependency automation,
+trusted release authority, infrastructure changes and remote status enforcement
+are deferred. WU1.7A/B establishes the local contract and implementation only.
+
+## Initial local validation — 2026-12-17
+
+The staged candidate passed the ordinary offline quality
+gate on the owner's development machine.
+
+Android JVM tests: 28/28.
+Validator synthetic tests: 9/9.
+DEV build, lint and instrumentation APK assembly: PASS.
+Private evidence checksums: PASS.
+
+Gradle completed in 7 seconds using incremental execution.
+This observation is not a clean-build benchmark.
+
+No device tests, backend requests, releases or Jenkins
+deployment were performed by the ordinary gate.
