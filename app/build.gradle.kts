@@ -5,6 +5,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Build-time endpoint injection. Missing values intentionally stay unconfigured.
+fun endpointLiteral(value: String): String {
+    require(value.none { it.isISOControl() || it == '"' || it == '\\' }) {
+        "API endpoint contains invalid characters"
+    }
+    return "\"$value\""
+}
+
 android {
     namespace = "dev.devdigi.inkscroller"
     compileSdk = 37
@@ -30,21 +38,31 @@ android {
             dimension = "environment"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
+            buildConfigField("String", "API_BASE_URL", endpointLiteral(
+                providers.environmentVariable("INKSCROLLER_DEV_API_BASE_URL").orElse("").get()
+            ))
         }
 
         create("staging") {
             dimension = "environment"
             applicationIdSuffix = ".stg"
             versionNameSuffix = "-staging"
+            buildConfigField("String", "API_BASE_URL", endpointLiteral(
+                providers.environmentVariable("INKSCROLLER_STAGING_API_BASE_URL").orElse("").get()
+            ))
         }
 
         create("pro") {
             dimension = "environment"
+            buildConfigField("String", "API_BASE_URL", endpointLiteral(
+                providers.environmentVariable("INKSCROLLER_PRO_API_BASE_URL").orElse("").get()
+            ))
         }
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Android bytecode compatibility
