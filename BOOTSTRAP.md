@@ -22,10 +22,12 @@ The durable repository decisions are maintained in
 - [x] Accept the proprietary license inherited from the original Flutter client.
 - [x] Create and verify the public repository topology.
 - [x] Activate and verify private reporting configuration.
-- [ ] Complete end-to-end private reporting testing.
-- [ ] Configure and verify GitLab-to-GitHub mirroring.
-- [ ] Enforce and verify branch protections.
-- [ ] Record publication acceptance and evidence.
+- [ ] Complete end-to-end private reporting testing (explicitly deferred by owner).
+- [x] Configure and verify GitLab-to-GitHub mirroring.
+- [x] Enforce and verify branch protections.
+- [x] Record publication acceptance and evidence.
+
+- [ ] Verify the first protected-branch merge and subsequent mirror synchronization.
 
 ## Deferred engineering work
 

@@ -36,9 +36,9 @@ and infrastructure changes are excluded.
 - [ ] Complete end-to-end private reporting test.
 - [x] Create and verify canonical public GitLab repository.
 - [x] Create and verify downstream public GitHub mirror.
-- [ ] Enforce and verify branch protection.
-- [ ] Publish approved history and verify remote commit identity.
-- [ ] Record owner acceptance.
+- [x] Enforce and verify branch protection.
+- [x] Publish approved history and verify remote commit identity.
+- [x] Record owner acceptance.
 
 ## Boundaries
 
@@ -59,7 +59,7 @@ Conventional Commits, deterministic tests and three environments.
 Adapt the implementation of CI, dependency automation and
 contribution workflows to the canonical GitLab repository.
 
-Remote security reporting and enforcement remain pending.
+Private reporting configuration and remote branch enforcement have been verified. End-to-end report delivery remains deferred.
 
 ## Initial publication authorization
 
@@ -73,3 +73,32 @@ Remote security reporting and enforcement remain pending.
 - Initial native source publication authorized.
 
 This does not constitute application release acceptance.
+
+## Publication and mirror evidence
+
+Date: 2026-12-16.
+
+- Published baseline:
+  e0f029a52bef5d95a14c5586be0582c0316007e3.
+- Initial publication to GitLab main and develop: PASS.
+- Initial publication secret scan: no leaks detected.
+- SSH mirror 4191323: finished, no reported error.
+- Writable GitHub deploy key 173479368: verified.
+- Divergent-reference preservation: enabled.
+- Local, GitLab and GitHub main/develop identity: PASS.
+- GitLab protected-branch configuration: PASS.
+- GitHub active ruleset 29729123: PASS.
+- Source preservation following protection changes: PASS.
+
+## Remaining acceptance checks
+
+- [ ] Merge this documentation change through GitLab.
+- [ ] Verify the new develop commit on the GitHub mirror.
+- [ ] Promote the accepted baseline to main through a MR.
+- [ ] Verify final main and develop remote identity.
+
+Private security report delivery testing remains explicitly
+deferred under owner authorization.
+
+No application release, Android functionality change,
+dependency change or infrastructure change is authorized by PUB1.
