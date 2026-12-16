@@ -2,7 +2,7 @@
 
 ## Start with the work
 
-Significant work should start with an issue that explains the problem and avoids duplicates. Keep changes focused. GitLab is the intended canonical repository, with GitHub as its downstream mirror.
+Significant work should start with an issue that explains the problem and avoids duplicates. Keep changes focused. GitLab is the canonical repository, with GitHub as its downstream mirror.
 
 ## Prepare a change
 
@@ -15,7 +15,7 @@ Significant work should start with an issue that explains the problem and avoids
 
 ## Review and completion
 
-Request review, address feedback, and keep the pull request understandable without unrelated changes.
+Request review, address feedback, and keep the merge request understandable without unrelated changes.
 
 A change is done when its issue is linked when applicable, scope is focused, evidence is recorded, documentation is current, security and privacy are considered, and required review is complete.
 
@@ -25,9 +25,12 @@ Use `develop` as the integration branch and `main` for accepted
 release-oriented baselines. Create focused work branches from
 the appropriate base.
 
-Direct pushes and force pushes to protected branches are not
-part of the intended workflow. Remote enforcement is pending
-PUB1 completion.
+Direct pushes and force pushes to main and develop are
+prohibited in GitLab. Changes enter these branches through
+GitLab merge requests accepted by Maintainers.
+
+GitHub prevents branch deletion and non-fast-forward
+updates while permitting the downstream SSH mirror.
 
 Submit changes through GitLab. Do not develop independently
 on the GitHub mirror.
