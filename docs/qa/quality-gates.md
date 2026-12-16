@@ -71,3 +71,29 @@ This observation is not a clean-build benchmark.
 
 No device tests, backend requests, releases or Jenkins
 deployment were performed by the ordinary gate.
+
+## Local Git hooks
+
+Lefthook is optional per clone. Run `lefthook validate` then `lefthook install`
+only after checking existing hooks and core.hooksPath. No GGA, CodeRabbit,
+AI subscription, autofix, coverage or connected test is required.
+
+- pre-commit: staged whitespace and Gitleaks checks.
+- commit-msg: Conventional Commits (including standard Git revert messages).
+- pre-push: single checked-out, clean, committed non-protected branch, same
+  local/remote ref; no tags, deletions or multi-ref pushes through this hook.
+- Run `tools/validate` before commit on a fully staged candidate if desired.
+  The hook may reuse only the latest local attempt, no older fallback, for
+  15 minutes after a successful result. Require identical tree and merge base,
+  selected host configuration fingerprint before/after, and verified evidence
+  manifest including APKs and JVM XML. Documentation changes also change tree.
+  Otherwise execute the full ordinary gate again. Explicit dependency resolution
+  remains manual; a failed offline run blocks push.
+- The fingerprint covers selected environment variables, local.properties,
+  Gradle user properties/init scripts, local scanner config and executable
+  paths/metadata. It does not cover every SDK/cache/host byte. This is a local
+  optimization for owner-reviewed candidates, not a hermetic attestation.
+  Do not run concurrent validation/build operations in one checkout.
+- Jenkins must independently validate the exact candidate. Hooks can be bypassed
+  by Git and do not enforce server policy. Staged/snapshot secret scans are not
+  full Git history scans. Remote tag/release policy remains separate.
