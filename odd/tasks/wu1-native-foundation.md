@@ -820,3 +820,91 @@ No full accessibility, feature parity or production
 readiness claim is made.
 
 Merge request review and integration remain pending.
+
+### WU1.5 integration reconciliation — 2026-12-16
+
+MR !5 merged into develop at `864c586011154995904fd0c5a7acdc2c9f0dc9d8`.
+Reviewed tree `4c7b04a57803708ff929a6e3626d9d97268913c7` preserved.
+26 automated tests and 11 owner-reported manual checks passed.
+Recovered local integration evidence and checksums passed; main unchanged.
+Tablet rendering, navigation keyboard focus and automated Activity recreation
+remain deferred to WU1 closeout; real content and child-stack state restoration
+and secondary route activation remain feature work. No full parity claim.
+This supersedes earlier pending integration status.
+
+## WU1.6 — Network foundation candidate
+
+See `docs/migration/wu1-network-contract.md` for source contracts and decisions.
+Implement explicit per-flavor config, HTTPS-only runtime transport, Retrofit,
+Kotlin Serialization, lazy Koin graph, health DTOs and safe error mapping.
+No external requests in fixture tests, no startup requests or authentication.
+
+Acceptance:
+- [x] Source reconciliation and candidate prepared.
+- [x] DEV build, lint and offline JVM tests.
+- [x] Physical-device startup regression and explicitly configured DEV health probe.
+- [ ] Owner review and integration.
+
+### WU1.6 validation — 2026-12-17
+
+Offline candidate:
+
+- DEV build, AAR metadata and lint: PASS.
+- JVM tests: 28/28, including 10 new network foundation tests.
+- No dependency pin changes.
+- No external API dependency in JVM fixtures.
+
+Configured DEV candidate:
+
+- Host HTTPS ping and readiness: PASS.
+- Samsung SM-S938B, Android 17 / API 37.
+- Initial device regression: 8/8.
+- Initial opt-in live health test: timeout.
+
+Incident and recovery:
+
+The phone was not included in the private reverse-proxy
+allowlist. Browser access returned Forbidden.
+
+The owner authorized only the specific development device.
+Browser connectivity was restored without exposing DEV
+publicly or modifying backend application code.
+
+The configured DEV and instrumentation APKs were retained
+privately with verified SHA256 checksums. Temporary Gradle
+outputs were no longer available.
+
+The exact archived APKs were installed through ADB and
+the single failed live test was executed directly using
+AndroidJUnitRunner. Both ping and readiness passed in
+a combined test duration of approximately 2.688 seconds.
+
+No Kotlin source changes or rebuild were necessary.
+
+Final acceptance:
+
+- 28 JVM tests passed.
+- 8 device regression tests passed.
+- 1 recovered opt-in live network test passed.
+- 37 distinct automated tests passed across executions.
+- Koin runtime resolution and real DEV HTTPS: PASS.
+- Validated staged tree: 79a65cef498f260067e130d52f7d8030f89c2c2c.
+- Private APK checksums and retained evidence: PASS.
+
+Limitations:
+
+- STAGING and PRO runtime remain unverified.
+- Health checks do not establish catalogue or auth parity.
+- Real transport timeout and cancellation coverage remains
+  incomplete; existing tests cover classification and propagation.
+- Ordinary device runs intentionally skip the opt-in live test.
+- No Firebase, token handling, feature repositories or
+  dynamic private-server sessions are implemented yet.
+- Gradle deprecation warnings remain for toolchain review.
+- Infrastructure allowlist persistence must be reconciled
+  separately in the homelab configuration authority.
+
+No production requests, signing changes, public APK
+publication, Flutter changes or backend code changes.
+
+Owner merge acceptance and integration remain pending.
