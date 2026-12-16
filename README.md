@@ -73,6 +73,8 @@ build artifacts must not be committed.
 
 ## License
 
-The project-level licensing decision is pending.
+This project is proprietary, with all rights reserved.
+It follows the licensing policy of the original Flutter client.
+See [LICENSE](LICENSE) for the applicable terms.
 
 Third-party assets retain their respective licenses.
