@@ -174,4 +174,4 @@ See ADR-001 for the current decision.
 DEV dependency resolution, AAR metadata, build, lint,
 15 JVM tests and 2 physical-device instrumentation tests
 passed on 2026-12-16. See WU1.4I in the ODD task record.
-Merge request review and integration remain pending.
+MR !3 integrated into develop on 2026-12-16; see the ODD integration record.

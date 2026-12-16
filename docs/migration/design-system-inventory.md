@@ -105,3 +105,47 @@ Other Light role decisions derived from this palette and the WU1.4F contract:
 - The accepted Dark FilledTonalButton preview remains immutable: Card High `#242B2C` against Stage `#0D1516` is 1.283:1. This is a preview-only inherited exception; no application screen currently uses it. Do not silently change the accepted Dark palette in WU1.4G.
 
 Independent WCAG sRGB contrast checks over the seven active opaque Light surfaces give minima: primary text 12.854:1, secondary text 6.450:1, action/success 4.530:1, error 4.561:1, rating 4.570:1, functional outline 4.421:1. A 75% Light Glass composite over Stage is `#F0F2F0`; secondary text is 7.272:1 and outline 4.984:1. A 16% primary selection overlay over Card High is `#C9E0DB`; primary text is 11.778:1, secondary text 5.910:1 and outline 4.051:1. Action/error/rating foregrounds are below 4.5:1 on that translucent selected background, so selected content must use `onPrimaryContainer`/primary text. Light approved tonal/button boundaries use the shared interactive border treatment; Dark is intentionally unchanged. Disabled content is exempt from enabled-text contrast targets but retains disabled color and semantics.
+
+## WU1.4J/K — Rendered review and reusable component implementation
+
+Eight rendered previews were supplied by the owner. Visible content preserved
+both palettes and the shared structure. Cropped screenshots do not prove full
+scroll reachability, keyboard focus or TalkBack behavior.
+
+Correction to WU1.4G evidence: the published original preview defined and tested
+the boundary token but did not actually consume it in the button. WU1.4K
+introduces shared InkPrimaryButton, InkSecondaryButton, InkCard and InkSurface.
+The primary button applies a 2dp functional border only when its fill is below
+3:1 against the actual opaque surrounding color; pass the composited color
+when using a translucent surface. The text-labelled secondary button retains
+the accepted tonal style by default and supports an explicit boundary when
+shape identification is needed. This is not a blanket contrast claim for
+arbitrary backgrounds. Focus is interaction-driven and draws a ring over the
+surrounding surface; leave at least 4dp unclipped around the control.
+The original Dark and Light color tokens and typography are unchanged.
+
+Per-component previews cover both themes, compact/expanded widths and 200%
+font scale. The full gallery retains all eight configurations including
+landscape. Connected tests target clicks, disabled semantics, keyboard focus
+and scroll reachability with large text in both themes. Actual visual focus,
+TalkBack and landscape review remain separate manual gates. No claim of
+complete accessibility conformance is made.
+
+### WU1.4K validation
+
+DEV build and lint passed. All 18 JVM tests and 6 connected
+instrumentation tests passed.
+
+The owner reported successful manual verification of
+Dark/Light scrolling, landscape, enlarged text, visible focus,
+TalkBack states and TalkBack navigation.
+
+The original eight gallery renders have been reviewed.
+Individual component preview review remains pending.
+
+A regenerated DEV APK passed all six instrumentation tests
+again without source changes. Both validated APKs were
+retained privately outside the temporary build directory.
+
+See the ODD task for artifact identity and limitations.
+No complete accessibility-conformance claim is made.

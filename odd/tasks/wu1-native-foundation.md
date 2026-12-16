@@ -585,7 +585,7 @@ Acceptance:
 - [x] DEV build, lint and JVM tests.
 - [x] Instrumentation APK compilation.
 - [x] Device execution and Koin startup validation.
-- [ ] Owner review and merge request.
+- [x] Owner review and merge request.
 
 No application feature, design-system, backend, signing,
 release or infrastructure change is authorized.
@@ -627,3 +627,107 @@ STAGING/PRO validation, feature dependency graphs and
 session scopes remain outside this acceptance.
 
 No application release is implied.
+
+### WU1.4I integration — 2026-12-16
+
+MR !3 merged into develop at `7d807eea84ece44edb967805ebb314880395ae9c`.
+The reviewed tree was preserved. Main was unchanged. Local integration evidence
+and checksum passed. This supersedes the earlier pending-integration status.
+
+## WU1.4J — Rendered preview review
+
+Owner supplied eight Android Studio renders: compact, expanded, 200% font
+scale and landscape in both themes. Visible content rendered with consistent
+palettes and typography. Lower content, scrolling, focus and TalkBack could
+not be fully evaluated from the cropped static captures.
+Source review found that interactiveBoundary was declared but not consumed
+by the original preview. The focus sample was only a static label.
+
+## WU1.4K — Reusable components and accessibility
+
+Owner authorized this bounded follow-up after the preview review.
+Extract primary and secondary text buttons, non-interactive card and surface.
+Keep palette values, typography, shapes, normal Stage buttons and dependencies
+unchanged. Buttons retain Material 3 semantics and a minimum 48dp target.
+Primary boundary is conditional on the supplied opaque surrounding color.
+The labelled secondary action preserves its normal tonal appearance; callers
+can request a functional boundary if the control shape is essential.
+Keyboard focus uses the existing focus color on the surrounding surface;
+allow at least 4dp unclipped space. TalkBack focus remains platform-managed.
+
+Acceptance:
+- [x] DEV AAR metadata, build, lint and JVM tests.
+- [x] Instrumentation APK compilation.
+- [x] Device click/disabled/focus and constrained 200% scroll tests.
+- [x] Owner verification of visible keyboard focus.
+- [ ] Individual component preview review.
+- [x] Manual TalkBack and landscape scrolling verification.
+- [ ] Owner review and merge request.
+
+No new dependencies, palette changes, app features, signing or release work.
+
+### WU1.4K validation evidence
+
+Date: 2026-12-16.
+
+Automated validation:
+
+- DEV AAR metadata, build and lint: PASS.
+- JVM tests: 18 passed, zero failures, errors or skipped tests.
+- Instrumentation APK compilation: PASS.
+- Samsung SM-S938B, Android 17 / API 37.
+- Connected instrumentation: 6 tests passed.
+- Button interactions and disabled semantics: PASS.
+- Keyboard focus: PASS.
+- Constrained large-text scrolling in both themes: PASS.
+
+Owner-reported manual acceptance:
+
+- Dark scrolling: PASS.
+- Light scrolling: PASS.
+- Landscape: PASS.
+- Enlarged text: PASS.
+- Visible keyboard focus: PASS.
+- TalkBack control states: PASS.
+- TalkBack navigation and activation: PASS.
+
+Total: 24 automated test cases and 7 manual checks passed.
+
+Eight original gallery previews were reviewed in WU1.4J.
+Individual component preview review remains pending.
+
+### Artifact recovery and revalidation
+
+The original DEV APK became unavailable in the Gradle output
+directory following interactive IDE work. The exact cause
+was not independently established.
+
+The regenerated APK had a different SHA-256 digest.
+The instrumentation APK retained its original digest.
+
+- Validated staged tree: e512585c1639922e2547b1d603ccf08c0f4abb6b.
+- Recovered DEV APK:
+  b326f5ca0885f23944131636a79143b7834e3bbeb0ab9f60df541fc00c862168.
+- Instrumentation APK:
+  5f5aaefd3ec662df7de4b5fe7c663127474f99c2c0cc1beea4e46962b0014974.
+- Device revalidation: all 6 instrumentation tests passed.
+- Source tree and candidate checksums preserved: PASS.
+- Private archive of both validated APKs: PASS.
+- Original validation evidence retained.
+
+Manual acceptance refers to the earlier owner-reported
+device checks. No new manual execution is claimed.
+
+The Android Test Services appops warning remains
+non-blocking for the executed tests.
+
+Future acceptance should use privately retained artifacts,
+rather than rely exclusively on temporary build outputs.
+
+No reproducible-build or complete accessibility-conformance
+claim is made.
+
+No palette, typography, dependency, signing, release
+or infrastructure changes.
+
+Merge request review and integration remain pending.
