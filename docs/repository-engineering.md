@@ -13,10 +13,10 @@ This is the durable, canonical record of repository-operating decisions and thei
 | Repository identity | Repository name and purpose | devdigi-inkscroller-android: native Android client | Project owner | Preserve InkScroller product identity | INK-273 and INK-275 | Accepted |
 | Ownership | Maintainers and decision authority | Project owner controls scope and acceptance | Project owner | Explicit authorization and review boundaries | WU0 acceptance and WU1 authorization | Accepted |
 | Escalation | Support and security escalation path | Jira for planning; GitLab for code collaboration; GitHub private vulnerability reporting configured | Project owner | Separate public work from sensitive reports | PUB1 security review; API configuration verified; delivery test pending | Pending validation |
-| Change governance | Branch, merge, commit, review, and traceability approach | GitLab canonical repository; GitHub push mirror; Jira INK; ODD; Conventional Commits; main and develop with focused merge requests | Project owner | Preserve traceability and repository authority | PUB1.6C/D: SSH mirror and branch rules verified | Configured and verified; first MR validation pending |
+| Change governance | Branch, merge, commit, review, and traceability approach | GitLab canonical repository; GitHub push mirror; Jira INK; ODD; Conventional Commits; main and develop with focused merge requests | Project owner | Preserve traceability and repository authority | PUB1.6C/D: SSH mirror and branch rules verified | Verified; protected MR workflow and mirror accepted |
 | Dependencies | Update ownership, review cadence, security response, and compatibility evidence | Version Catalog; retain the validated product tuple; monthly and advisory-driven review | Project owner | Preserve compatibility without unnecessary upgrades | WU1 toolchain evidence | Accepted baseline |
 | Hooks | Choose, decline, or defer a local change-check mechanism | Deferred | Project owner | No hook policy selected yet | Template does not install hooks | Deferred |
-| Testing | Testing expectations and evidence | Gradle lint, JVM, build and instrumentation gates | Project owner | Deterministic local verification | WU1.4H owner-reported DEV build, lint and 15 JVM tests passed; instrumentation APK compiled | Device execution and visual acceptance pending |
+| Testing | Testing expectations and evidence | Gradle lint, JVM, build and instrumentation gates | Project owner | Deterministic local verification | WU1.4I owner-reported DEV build, lint, 15 JVM tests and 2 physical-device instrumentation tests passed | DEV device smoke passed; broader accessibility and visual acceptance pending |
 | CI | Automated validation and exception handling | Jenkins planned; no active CI integration yet | Project owner | Keep validation deterministic and separate from repository publication | INK-278 | Deferred |
 | Dependency automation | Choose, decline, or defer dependency-update automation | Deferred | Project owner | Version Catalog remains authoritative | Template baseline | Deferred |
 | Releases | Choose, decline, or defer versioning, approval, notes, rollback, and publication decisions | Preserve published app identity; release policy deferred | Project owner | Future Flutter-to-Kotlin update compatibility | INK-277 and validated Flutter baseline | Deferred |
@@ -72,9 +72,9 @@ do not establish the absence of every possible secret.
 
 The repository uses a private GitLab commit email.
 
-WU1.4H build evidence predates the subsequent workstation JDK
-patch update. Runtime instrumentation, visual acceptance and
-validation of the updated environment remain pending.
+WU1.4I revalidated the DEV build using JDK 25.0.5.1.
+Physical-device startup and Koin context instrumentation passed.
+Broader accessibility and visual acceptance remain pending.
 
 ### PUB1.5 authorization
 
@@ -109,5 +109,6 @@ GitHub fast-forward writes are not technically exclusive to
 the mirror. Independent development on GitHub is prohibited
 by repository policy.
 
-The first protected-branch merge and subsequent mirror
-synchronization remain separate acceptance checks.
+MR !1 and MR !2 verified the protected-branch workflow.
+Subsequent GitHub mirror synchronization passed.
+PUB1 operational acceptance was recorded on 2026-12-16.

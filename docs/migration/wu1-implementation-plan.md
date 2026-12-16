@@ -159,3 +159,19 @@ checksum property is recorded in `gradle/wrapper/gradle-wrapper.properties`;
 the JAR digest and exact owner-reported WU1.4E evidence are in
 `odd/tasks/wu1-native-foundation.md`. Older Gradle 9.3.1, JDK 17
 toolchain and targetSdk 36 entries remain historical, not current.
+
+## WU1.4I — Dependency injection revision
+
+The owner approved Koin instead of Hilt.
+
+Koin 4.2.2 is the candidate runtime dependency.
+Remove Hilt and its currently exclusive KSP configuration.
+Retain all other toolchain and dependency pins.
+
+Earlier Hilt and KSP records describe historical baselines.
+See ADR-001 for the current decision.
+
+DEV dependency resolution, AAR metadata, build, lint,
+15 JVM tests and 2 physical-device instrumentation tests
+passed on 2026-12-16. See WU1.4I in the ODD task record.
+Merge request review and integration remain pending.

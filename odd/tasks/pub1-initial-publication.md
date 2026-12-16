@@ -92,13 +92,29 @@ Date: 2026-12-16.
 
 ## Remaining acceptance checks
 
-- [ ] Merge this documentation change through GitLab.
-- [ ] Verify the new develop commit on the GitHub mirror.
-- [ ] Promote the accepted baseline to main through a MR.
-- [ ] Verify final main and develop remote identity.
+- [x] Merge this documentation change through GitLab.
+- [x] Verify the new develop commit on the GitHub mirror.
+- [x] Promote the accepted baseline to main through a MR.
+- [x] Verify final main and develop remote identity.
 
 Private security report delivery testing remains explicitly
 deferred under owner authorization.
 
 No application release, Android functionality change,
 dependency change or infrastructure change is authorized by PUB1.
+
+## Operational closeout — 2026-12-16
+
+- MR !1 integrated into develop.
+- MR !2 promoted the accepted baseline to main.
+- Main: 91a525413ced00ecfce92d61002fd24cd9170343.
+- Develop: 43a9d815cf4fe5a1a1b55ec51eb97feb06b2ad0b.
+- Shared source tree: 8ea34a10d11cbc6ba296fffe38330d9a7968530c.
+- Local, GitLab and GitHub reference verification: PASS.
+- SSH mirror health and branch protections: PASS.
+- Local closeout evidence checksum: PASS.
+
+PUB1 operational acceptance: PASS.
+
+Private report delivery testing and Jenkins integration
+remain deferred. No application release is implied.

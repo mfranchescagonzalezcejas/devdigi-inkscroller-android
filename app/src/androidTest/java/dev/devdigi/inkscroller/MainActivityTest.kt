@@ -1,14 +1,25 @@
 package dev.devdigi.inkscroller
 
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import org.junit.Assert.assertSame
+import org.koin.core.context.GlobalContext
 import org.junit.Rule
 import org.junit.Test
 
 class MainActivityTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun koinProvidesApplicationContext() {
+        val application = composeTestRule.activity.applicationContext
+        val injectedContext = GlobalContext.get().get<Context>()
+
+        assertSame(application, injectedContext)
+    }
 
     @Test
     fun starterTextIsVisible() {
