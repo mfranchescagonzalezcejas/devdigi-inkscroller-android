@@ -1,0 +1,570 @@
+# INK-275 / WU1 - Native Android foundation
+
+## Objective
+
+Create the native Android foundation using the DevDigi
+Android template and the accepted InkScroller migration plan.
+
+## Authorization
+
+Date: 2026-12-14.
+
+WU0 accepted and WU1 authorized by the project owner.
+
+DEV GET /ping and GET /ready are authorized exclusively
+against the previously approved DEV endpoint.
+
+## Template provenance
+
+Repository:
+https://github.com/mfranchescagonzalezcejas/devdigi-template-android
+
+Version: v1.0.0
+
+Commit: 9fd660c770ff321ae2d84c7b6476ea5686b92462
+
+## Workflow decisions
+
+- Use ODD task records.
+- Preserve WU0 documents and evidence.
+- Do not import the upstream OpenSpec configuration or history.
+- Preserve the template's engineering contract and review guidance.
+- Verify optional Gentle AI integration separately.
+- OpenCode Go is not required.
+- Preserve the template toolchain for initial validation.
+- Reconcile the previous WU1 dependency proposal before expansion.
+
+## Work plan
+
+- [x] WU1.1 Template adoption and ODD governance.
+- [x] WU1.2 Repository bootstrap and product identity.
+- [x] WU1.3 Build foundation and flavors (DEV build compatibility; STAGING/PROD validation remains pending).
+- [ ] WU1.4 Cinematic Canvas design system.
+- [ ] WU1.5 Application shell and navigation.
+- [ ] WU1.6 Networking foundation.
+- [ ] WU1.7 Quality gates and DEV health validation.
+- [ ] WU1.8 Review and closeout.
+
+## Constraints
+
+- No changes to Flutter or backend repositories.
+- No production or infrastructure changes.
+- No credential or signing-material access.
+- No commits, pushes or publication.
+- No full feature implementation before WU2.
+- Preserve INK-271 and INK-272 as open issues.
+
+## Verification
+
+Template adoption prepared from the pinned Git tree.
+Build and dependency compatibility remain unverified.
+Record actual validation results before acceptance.
+
+
+## Template and product identity validation
+
+Date: 2026-12-14.
+
+Neutral template validation:
+
+- Gradle Wrapper 9.3.1 and JDK 17: PASS.
+- assembleDebug: PASS.
+- lintDebug: PASS.
+- testDebugUnitTest: NO-SOURCE.
+- Neutral APK generated: 11595247 bytes.
+
+Product adaptation:
+
+- Namespace: dev.devdigi.inkscroller.
+- DEV application ID: dev.devdigi.inkscroller.dev.
+- STAGING suffix: .stg.
+- PROD: unsuffixed application ID.
+- minSdk 24, compileSdk 36, targetSdk 36.
+- DEV debug build and lint tasks: PASS.
+- DEV JVM test task: successful, no tests yet.
+- DEV instrumentation APK compilation: PASS.
+- APK identity and SDK levels: PASS.
+
+The template dependency versions remain unchanged.
+The earlier WU1 dependency matrix is historical planning
+evidence and is not the active build configuration.
+
+Version code 1 and version name 1.0 are local starter
+placeholders only, not authorized release versions.
+
+No instrumented test execution or device installation.
+STAGING and PROD builds remain unverified.
+Repository bootstrap decisions remain in progress.
+
+
+## Bootstrap reconciliation
+
+- Adopted template toolchain recorded in WU1 plan.
+- Engineering contract reconciled with current decisions.
+- Canonical validation commands target DEV.
+- Deprecated Compose test rule migrated to v2.
+- Instrumentation APK compilation and DEV lint passed.
+- Instrumented tests have not executed.
+- Security contact, license and publication decisions remain open.
+- Gentle AI integration and hook policy remain pending.
+
+
+## WU1.3A — Architecture dependencies
+
+Declared versions:
+
+- Lifecycle and ViewModel Compose: 2.10.0.
+- Navigation Compose: 2.9.8.
+- Kotlin Coroutines Android and Test: 1.10.2.
+
+The validated template toolchain remains unchanged.
+Newer AndroidX versions requiring a newer compileSdk
+or AGP are not adopted in this step.
+
+Validation:
+
+- AAR metadata compatibility check: PASS.
+- DEV debug assembly: PASS.
+- DEV lint: PASS.
+- DEV JVM test task: successful; functional tests pending.
+- DEV instrumentation APK compilation: PASS.
+
+Effective dependency versions require review of
+the dependencyInsight output before final acceptance.
+
+No feature implementation, device installation,
+backend request or infrastructure change.
+
+
+## WU1.3A — Effective dependency review
+
+Runtime dependencyInsight confirmed:
+
+- Lifecycle Runtime Compose: 2.10.0.
+- Lifecycle ViewModel Compose: 2.10.0.
+- Navigation Compose: 2.9.8.
+- Coroutines Android and Core: 1.10.2.
+
+Selected runtime versions match declared versions.
+WU1.3A accepted at build compatibility level.
+
+## WU1.3B — Hilt and KSP
+
+Declared versions:
+
+- Dagger Hilt: 2.60.1.
+- Hilt Compiler: 2.60.1.
+- KSP: 2.3.10.
+
+Changes:
+
+- Added Hilt and KSP through the Version Catalog.
+- Registered InkScrollerApplication with HiltAndroidApp.
+- Configured MainActivity with AndroidEntryPoint.
+- Preserved built-in Kotlin and the template toolchain.
+
+Validation:
+
+- AAR metadata: PASS.
+- DEV debug build: PASS.
+- DEV lint: PASS.
+- DEV JVM test task: successful.
+- DEV instrumentation APK compilation: PASS.
+- Generated Hilt application, activity and component
+  source files verified.
+
+Effective dependency review remains pending.
+Runtime injection has not been tested on a device.
+No functional DI modules or ViewModels added.
+
+
+## WU1.3B — Effective dependency review
+
+- Hilt and Dagger: 2.60.1.
+- Kotlin stdlib: 2.4.10.
+- Lifecycle Runtime Compose: 2.10.0.
+- Hilt/KSP code generation: PASS.
+- Runtime injection remains unverified.
+
+## Development environment modernization
+
+Date: 2026-12-14.
+
+- Android Studio Rabbit 3 updated through AUR.
+- Installed package: 2026.2.3.6-1.
+- Gradle Wrapper: 9.3.1.
+- Gradle Daemon JVM requirement: Java 25 LTS.
+- Java/Kotlin compilation toolchain: Java 17.
+- Global system Java remains Java 17.
+- Full offline rebuild with Java 25: PASS.
+- All 86 build tasks executed.
+- Hilt/KSP generation and lint: PASS.
+- Instrumentation APK compilation: PASS.
+- JVM test task: NO-SOURCE.
+
+Project-level daemon criteria:
+
+- gradle/gradle-daemon-jvm.properties.
+- toolchainVersion=25.
+- No machine-specific paths or vendor restriction.
+- No JDK download URLs configured.
+- Java 17 launcher to Java 25 daemon selection: PASS.
+- DEV build, lint and instrumentation compilation: PASS.
+
+No device installation or instrumented test execution.
+No changes to production, infrastructure or signing.
+
+
+## WU1.3C — Networking dependency closeout
+
+Date: 2026-12-16.
+
+Initial configuration:
+- AGP 9.1.0, compileSdk 36, OkHttp 5.5.1.
+- AAR metadata rejected OkHttp 5.5.1 because it requires API 37.
+
+Validated fallback:
+- OkHttp and MockWebServer 4.12.1.
+- DEV assembly, lint, JVM compatibility test and
+  instrumentation APK compilation: PASS.
+
+Adopted modernization:
+- AGP 9.1.1.
+- Android SDK Platform 37.0, revision 2.
+- compileSdk 37, targetSdk 36, minSdk 24.
+- Gradle Wrapper 9.3.1 unchanged.
+- Java 25.0.4.1 launcher; Java 25 daemon criteria.
+- Java/Kotlin compilation toolchain 17 unchanged.
+- Kotlin and compiler plugins 2.4.10 unchanged.
+- Retrofit and serialization converter 3.0.0.
+- OkHttp and MockWebServer3 5.5.1.
+- Kotlin Serialization JSON 1.11.0.
+- Effective Okio 3.18.1.
+- Effective Kotlin stdlib 2.4.10.
+- Previous Lifecycle, Navigation, Coroutines, Hilt and
+  KSP declarations preserved.
+
+Verification:
+- AAR metadata: PASS.
+- DEV quality gates: PASS, 88 of 89 tasks executed.
+- Build duration: 48 seconds.
+- JVM compatibility test: 1 passed, 0 failed,
+  0 errors, 0 skipped.
+- Retrofit/OkHttp/Kotlin Serialization interoperability
+  verified against a local MockWebServer.
+- DEV instrumentation APK compilation: PASS.
+- Runtime and unit-test dependency trees reviewed.
+- No unresolved dependencies reported.
+
+Known warning:
+- SDK XML version 4 encountered by a processor supporting
+  versions up to 3. Non-blocking in observed validation.
+- Do not upgrade unrelated tooling solely to remove it.
+
+Acceptance boundary:
+- WU1.3C local compatibility gates: PASS.
+- WU1.3 DEV foundation complete.
+- Production networking implementation remains WU1.6.
+- Device execution, Hilt runtime validation and STAGING/PROD
+  validation remain pending.
+- No remote API request, installation, commit, push,
+  deployment or publication.
+- Flutter and backend remain unchanged.
+
+Next: WU1.4 — Cinematic Canvas Design System.
+
+
+## WU1.4A / WU1.4B — Cinematic Canvas design system
+
+Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+
+Reference evidence was read from the pinned Flutter commit
+`baa6e304748c6a0dcbc9586d229eafa172a91334` (design tokens,
+layout, theme, tests and `design/DESIGN.md`). The deprecated
+`design/pencil/inkscroller.pen` was not used.
+
+Decisions and discrepancies:
+- Kept implemented score Gold `#FFC107` distinct from editorial
+  Ember Gold `#F4C95D` and its light translation `#C99A2E`.
+- Kept implemented gradient endpoints `#0F766E` → `#1E40AF`
+  as legacy tokens, distinct from DESIGN.md's `#80D5CB` →
+  `#5DA9E9` brand gradient. No button gradient is applied.
+- Preserved implemented surfaces, light roles, glass opacity,
+  spacing and typography; added 40dp only as editorial spacing.
+- Material 3 color mappings use role-appropriate readable
+  foregrounds rather than the Flutter theme's fixed foreground
+  behavior. Semantic surface, accent, score, gold and outline
+  roles remain available outside ColorScheme.
+- At WU1.4B, Plus Jakarta Sans was not bundled; WU1.4D resolves
+  that gap with the official static font files at a pinned commit
+  under SIL OFL 1.1. No font download dependency or runtime
+  network access was introduced.
+- Contrast assertions cover selected text/background pairs only;
+  no device rendering or full accessibility verification claimed.
+
+Implemented scope: source tokens, light/dark palettes and Material
+3 mappings, local Plus Jakarta Sans font family, typography,
+spacing/dimensions/shapes, gradient endpoint definitions,
+default-dark `InkScrollerTheme`, light/dark compact/expanded/scaled
+previews and MainActivity theme integration.
+
+Files changed:
+- `app/src/main/java/dev/devdigi/inkscroller/MainActivity.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/DesignTokens.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/InkTypography.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/InkScrollerTheme.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/InkThemePreviews.kt`
+- `app/src/test/java/dev/devdigi/inkscroller/core/designsystem/DesignSystemTokensTest.kt`
+- `app/src/main/res/font/plus_jakarta_sans_regular.ttf`
+- `app/src/main/res/font/plus_jakarta_sans_medium.ttf`
+- `app/src/main/res/font/plus_jakarta_sans_semibold.ttf`
+- `app/src/main/res/font/plus_jakarta_sans_bold.ttf`
+- `app/src/main/assets/fonts/OFL.txt`
+- `docs/migration/design-system-inventory.md`
+- `odd/tasks/wu1-native-foundation.md`
+
+Deterministic JVM tests were added for exact source colors,
+palette mappings, spacing/dimension invariants, typography values
+and selected text contrast. Per authorization, no Gradle build,
+lint, test, instrumentation compile or device check was run;
+owner validation remains pending. WU1.4C DEV assembly, lint,
+instrumentation APK compilation and five JVM tests were reported
+passed by the owner; they were not repeated. The last observed
+wrapper distribution is Gradle 9.9.4 (despite older 9.3.1
+historical entries); `distributionSha256Sum` is absent from
+`gradle/wrapper/gradle-wrapper.properties` and was not added.
+Previously reported warnings remain: SDK XML version 4 is newer
+than a processor's supported version 3, and Gradle reports
+deprecation warnings. Neither warning was addressed. Protected build,
+dependency, SDK and Java configuration were not modified; the
+Flutter reference repository was read-only.
+
+
+## WU1.4D — Bounded corrections
+
+Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+
+Font provenance: official https://github.com/tokotype/PlusJakartaSans,
+release 2.7.1, commit `489ca9f6588fcf460c8c2fe1ec70c3d610363c98`.
+The static Regular, Medium, SemiBold and Bold files were fetched
+from `fonts/ttf/` at that commit, checked as TrueType files and
+SHA-256 verified before copying. The exact upstream file names,
+hashes and distribution paths are recorded in
+`docs/migration/design-system-inventory.md`. Original SIL OFL 1.1
+is packaged at `app/src/main/assets/fonts/OFL.txt`.
+
+Theme changes:
+- InkTypography now uses local `R.font` resources with explicit
+  400/500/600/700 weights; size, weight and line-height values
+  remain source-derived. No downloadable-font dependency or
+  runtime network request is present.
+- Active InkSemanticColors are exposed with a composition local
+  and `MaterialTheme.inkSemanticColors` accessor.
+- Material action, container, surface, inverse, error and outline
+  roles are explicitly mapped. Contrast assertions cover selected
+  light/dark text and action pairs, including the dark-on-coral
+  adaptation needed for readable light-theme destructive actions.
+- Shared dimension/spacing tokens are used in theme shape values
+  and previews; controls retain 48dp minimum height. No fixed
+  phone viewport constraint was added.
+- Previews show both themes, compact (360dp) and expanded (840dp)
+  widths, scaled text, typography, tonal surface hierarchy,
+  buttons, selected/disabled examples and local fake copy without
+  DI or network. This becomes the baseline preview checklist for
+  future screen/component previews.
+
+Validation constraints: no Gradle build, lint or test was run for
+WU1.4D. WU1.4C gates are owner-reported PASS: DEV assembly, lint,
+instrumentation APK compilation and five JVM tests. For owner
+validation of this correction, run `./gradlew :app:assembleDevDebug`,
+`./gradlew :app:lintDevDebug`,
+`./gradlew :app:testDevDebugUnitTest`, and
+`./gradlew :app:assembleDevDebugAndroidTest`. Device rendering
+and full accessibility validation remain separate/not claimed.
+
+
+## WU1.4E — Owner-reported validation and active toolchain reconciliation
+
+Owner-reported acceptance evidence (not rerun during WU1.4F):
+- Gradle Wrapper 9.9.4; AGP 9.1.1; Kotlin 2.4.10.
+- Java 25 launcher, daemon and Kotlin compilation toolchain;
+  Java source/target compatibility 17.
+- compileSdk 37, targetSdk 37, minSdk 24.
+- 89/89 Gradle tasks succeeded; five JVM tests passed.
+- APK inspection verified four packaged Plus Jakarta Sans
+  resources and the OFL license.
+- Owner reported the wrapper distribution and JAR checksums
+  verified. The current wrapper property is
+  `distributionSha256Sum=b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`;
+  the inspected wrapper JAR SHA-256 is
+  `621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8`.
+
+The WU1.4D note that `distributionSha256Sum` was absent records
+the earlier inventory state and is superseded by this current
+owner-reported WU1.4E evidence. No wrapper or toolchain file was
+changed in WU1.4F. Older Gradle 9.3.1 and SDK 36 values remain
+historical only. The previously reported SDK XML version 4
+processor warning and Gradle deprecation warnings remain known.
+
+
+## WU1.4F — Accessible Cinematic Canvas design system
+
+Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+
+Brand, surface, score, gold and gradient source tokens remain
+unchanged. ColorScheme roles now use accessible functional
+foregrounds separately from brand fills. Dark readable secondary
+text is `#B0B7BD`, error foreground `#FF8994`, and functional
+outline/focus `#899395`. Light readable secondary is `#425254`,
+action foreground `#095B54`, brand action fill `#2FAFA3`, error
+foreground `#8E2336`, readable gold `#735000`, and functional
+outline/focus `#566C69`. Light brand-fill content uses `#061314`;
+dark brand-fill content uses `#080F10`. Material ColorScheme
+primary, secondary, tertiary and error roles, all on-colors,
+containers, surface variants/levels, inverse roles and outlines
+were explicitly mapped. Surface tint is transparent because
+tonal surface depth is already defined by the layered palette.
+
+Contrast calculations and preferred-target exceptions are
+documented in `docs/migration/design-system-inventory.md`.
+Deterministic JVM coverage now includes all opaque role/surface
+combinations, action/container pairs, Glass alpha composition,
+selected-state and button state-layer composites, 15 standard
+Material typography roles, font-family consistency and 48dp target
+invariants. Prefer the 12sp label-medium and 13sp body-small roles
+for metadata; standard label-small remains 11sp, and the 10sp
+compact token is reserved for intentionally dense, nonessential
+content.
+
+Previews include Dark/Light, narrow/compact/expanded, landscape,
+normal/200% font scale, primary/secondary buttons, errors/success,
+selected/disabled/focus, outline, readable metadata/rating and
+surface hierarchy using local preview content. Future screen and
+component accessibility requirements and deferred Reader
+requirements are recorded in the design-system inventory.
+
+No Gradle build, lint, test or device check was run for WU1.4F.
+The current owner-validation commands remain
+`./gradlew :app:assembleDevDebug`,
+`./gradlew :app:lintDevDebug`,
+`./gradlew :app:testDevDebugUnitTest`, and
+`./gradlew :app:assembleDevDebugAndroidTest`. Device rendering,
+TalkBack/keyboard/focus traversal, 200% rendered text, adaptive
+runtime layout, reduced motion and complete accessibility review
+remain owner validation gates.
+
+WU1.4F changed:
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/DesignTokens.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/InkTypography.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/InkThemePreviews.kt`
+- `app/src/test/java/dev/devdigi/inkscroller/core/designsystem/DesignSystemTokensTest.kt`
+- `docs/migration/design-system-inventory.md`
+- `docs/repository-engineering.md`
+- `docs/migration/wu1-implementation-plan.md`
+- `odd/tasks/wu1-native-foundation.md`
+
+Plus Jakarta Sans font resources, OFL license, build files,
+wrapper, SDK/Java configuration and MainActivity were not changed.
+
+
+## WU1.4G — Owner-approved Cinematic Light palette
+
+Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+
+The owner explicitly approved the final active Light palette
+after interactive comparison and required one shared UI/component
+system whose Dark/Light differences are palette-only. The accepted
+WU1.4F Dark palette and its existing preview appearance are frozen.
+All original Flutter-derived palette values remain available as
+historical references.
+
+Active Light surfaces: Void `#FAFAF8`, Stage `#F5F6F4`, Glass
+`#EEF1EF`, Card `#FFFFFF`, Card High `#E8EDE9`, Card Highest
+`#DFE6E2`, Floating `#E3E9E5`.
+
+Active Light functional roles: primary text `#102324`, secondary
+text `#425254`, primary action foreground `#087366`, primary
+button fill `#279C91`, button content `#102324`, error `#C02A38`,
+success `#087366`, rating `#995400`, functional outline/focus
+`#566C69`, disabled container `#E5E9E6`, disabled content
+`#89948F`.
+
+Additional palette decisions:
+- Material ColorScheme primary/secondary use accessible foreground
+  `#087366`, tertiary uses rating `#995400`, and error uses
+  `#C02A38`; the corresponding component on-colors remain
+  contrast-safe. The custom primary button uses its distinct
+  approved fill/content pair `#279C91` / `#102324`.
+- Source coral `#D94A5B` is retained historically, not used as an
+  enabled Light error fill: neither White (4.13:1) nor `#102324`
+  (3.95:1) reaches 4.5:1 on that fill. The active error fill uses
+  `#C02A38` with White content.
+- The 12% state layer on the approved primary fill yields `#248D84`;
+  `#102324` on that transient background is 4.052:1. The existing
+  Light primary text token `#061314` is exposed as
+  `brandActionPressedContent` (4.697:1). The shared preview Button
+  uses it for pressed text only; click/ripple behavior is unchanged.
+  Future app-level shared primary buttons must use this on-color
+  or another tested treatment during the state layer.
+- The approved button fill falls below 3:1 against Glass, Card High,
+  Card Highest and Floating. The preview uses a shared 2dp boundary
+  modifier on primary, tonal and disabled buttons: Light takes the
+  existing primary text `#102324` (4.853:1 against fill); Dark uses
+  Transparent because the accepted Dark primary fill already meets
+  the boundary threshold. The same modifier is present in both
+  palettes; it adds no measurement, shape, layout or theme-conditional
+  UI branch.
+- Light success uses the approved `#087366`; Dark's new success
+  semantic role reuses existing Primary `#80D5CB` (the WU1.4F
+  preview color), leaving the accepted Dark preview unchanged.
+  Light disabled tokens use `#E5E9E6` / `#89948F`; Dark disabled
+  colors equal the existing Material3 on-surface alpha defaults.
+- Primary button fill/content are the approved `#279C91` /
+  `#102324` (4.853:1). Material ColorScheme `primary` is the
+  functional foreground `#087366`, with White on that role-fill
+  (5.746:1); it must not be used as text on the brighter button fill.
+- Light `#995400` is the rating foreground on opaque surfaces; the
+  historical score Gold fill `#FFC107` uses `#102324` content. The
+  old coral `#D94A5B`, golds and gradients remain unchanged references.
+- The WU1.4F Dark FilledTonalButton preview's Card High `#242B2C`
+  against Stage `#0D1516` remains 1.283:1. This preview-only
+  exception is preserved under the explicit Dark immutability
+  instruction; no application screen currently uses it.
+- On the Light alpha-selected background, action/error/rating
+  foregrounds do not meet 4.5:1; the shared selected state uses
+  `onPrimaryContainer`/primary text instead. Gold-readable
+  foreground remains safe on opaque palette surfaces.
+
+Tests were extended for the complete Dark ColorScheme/semantic
+snapshot, approved active Light tokens, historical token retention,
+Material mappings, opaque/alpha/state contrast and fill boundaries.
+The preview still uses one shared content composable for both
+themes, 200% font scaling, compact/expanded/narrow/landscape, and
+the existing representative states. No Gradle command, lint, test,
+device execution, font, dependency or build configuration change
+was made for WU1.4G.
+
+Changed files:
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/DesignTokens.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/InkThemePreviews.kt`
+- `app/src/test/java/dev/devdigi/inkscroller/core/designsystem/DesignSystemTokensTest.kt`
+- `docs/migration/design-system-inventory.md`
+- `odd/tasks/wu1-native-foundation.md`
+
+Owner validation remains pending. Expected commands:
+`./gradlew :app:assembleDevDebug`,
+`./gradlew :app:lintDevDebug`,
+`./gradlew :app:testDevDebugUnitTest`, and
+`./gradlew :app:assembleDevDebugAndroidTest`. Device rendering,
+TalkBack/keyboard/focus traversal and accessibility verification
+remain outstanding.
+
+WU1.4G changed:
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/DesignTokens.kt`
+- `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/InkThemePreviews.kt`
+- `app/src/test/java/dev/devdigi/inkscroller/core/designsystem/DesignSystemTokensTest.kt`
+- `docs/migration/design-system-inventory.md`
+- `odd/tasks/wu1-native-foundation.md`
+
+No Dark palette values, font files/license, MainActivity, build or
+toolchain configuration, dependencies, or Flutter source were changed.
