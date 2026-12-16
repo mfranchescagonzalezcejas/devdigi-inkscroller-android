@@ -27,6 +27,11 @@ mkdir -p "$STATE_ROOT"
 RUN=$(mktemp -d "$STATE_ROOT/quality-gate.XXXXXX")
 STAGE=preflight
 RESULT=FAIL
+# Latest attempt belongs to this clone; a newer failed run supersedes older evidence.
+MARKER="$(git rev-parse --git-path inkscroller-quality-latest)"
+MARKER_TMP="$(mktemp "${MARKER}.XXXXXX")"
+printf '%s\n' "$RUN" > "$MARKER_TMP"
+mv -f -- "$MARKER_TMP" "$MARKER"
 
 finish() {
     local rc=$?
@@ -71,6 +76,8 @@ gitleaks dir --redact --no-banner "$RUN/snapshot" 2>&1 | tee "$RUN/gitleaks.txt"
 rm -rf -- "$RUN/snapshot"
 
 STAGE=validator-tests
+python3 -B tools/hook_policy.py context > "$RUN/context-before.txt"
+python3 -B tools/test_hook_policy.py 2>&1 | tee "$RUN/hook-tests.txt"
 python3 -B tools/test_quality_report.py 2>&1 | tee "$RUN/validator-tests.txt"
 
 STAGE=gradle
@@ -112,5 +119,7 @@ git diff --quiet
 test -z "$(git ls-files --others --exclude-standard)"
 test "$(git rev-parse HEAD)" = "$HEAD_SHA"
 test "$(git write-tree)" = "$TREE"
+python3 -B tools/hook_policy.py context > "$RUN/context-after.txt"
+# A changed context may still have a successful build, but cannot be reused.
 STAGE=complete
 RESULT=PASS

@@ -965,3 +965,19 @@ Jenkins isolation, trusted orchestration, credential
 separation and remote status publication remain pending.
 
 Owner review and integration remain pending.
+
+### WU1.7A/B integration reconciliation
+
+MR !7 integrated with the reviewed source tree preserved and source branch
+retained. The owner-approved merge and private evidence remain recorded locally.
+Jenkins is not deployed by that merge.
+
+## WU1.7B.2/B.3 — Local hooks and bounded evidence reuse
+
+Restore the Flutter workflow's deterministic hook layers using Lefthook,
+Conventional Commits, Gitleaks and the ordinary Android validator. No GGA,
+CodeRabbit, automatic formatting, coverage or AI execution. Add synthetic
+policy tests and retain the independent Jenkins trust boundary.
+
+Acceptance: local configuration, policy tests, actual hook behavior and owner
+review; no server or release changes. Hook acceptance evidence is kept privately.

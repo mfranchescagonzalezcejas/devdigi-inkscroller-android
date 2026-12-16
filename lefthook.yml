@@ -1,0 +1,17 @@
+# Local convenience only; no AI, formatting mutation or CI authority.
+pre-commit:
+  parallel: false
+  commands:
+    staged-whitespace:
+      run: git diff --cached --check
+    staged-secrets:
+      run: gitleaks git --staged --redact --no-banner .
+commit-msg:
+  commands:
+    conventional:
+      run: python3 -B tools/hook_policy.py commit-msg {1}
+pre-push:
+  commands:
+    ordinary-quality:
+      use_stdin: true
+      run: python3 -B tools/hook_policy.py pre-push
