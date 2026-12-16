@@ -568,3 +568,62 @@ WU1.4G changed:
 
 No Dark palette values, font files/license, MainActivity, build or
 toolchain configuration, dependencies, or Flutter source were changed.
+
+## WU1.4I — Architecture and dependency revision
+
+Owner authorization: adopt Koin instead of Hilt.
+
+Scope:
+- Koin Android initialization and version catalog.
+- Remove Hilt and exclusive KSP configuration.
+- Preserve all other dependency and toolchain pins.
+- Add an Android instrumentation test for Koin context.
+- Record ADR-001 and reconcile PUB1 closeout.
+
+Acceptance:
+- [x] DEV dependency resolution and AAR metadata.
+- [x] DEV build, lint and JVM tests.
+- [x] Instrumentation APK compilation.
+- [x] Device execution and Koin startup validation.
+- [ ] Owner review and merge request.
+
+No application feature, design-system, backend, signing,
+release or infrastructure change is authorized.
+
+### WU1.4I validation evidence
+
+Date: 2026-12-16.
+
+- Koin version: 4.2.2.
+- Gradle: 9.9.4.
+- AGP: 9.1.1.
+- Kotlin project pin: 2.4.10.
+- JDK: 25.0.5.1.
+- DEV quality gates: BUILD SUCCESSFUL.
+- Gradle tasks: 81/81 executed.
+- JVM tests: 15 passed, 0 failures, 0 errors, 0 skipped.
+- Instrumentation APK: compiled.
+- APK checksums: verified before connected validation.
+- Device: Samsung SM-S938B, Android 17 / API 37.
+- Connected instrumentation: BUILD SUCCESSFUL.
+- starterTextIsVisible: PASS.
+- koinProvidesApplicationContext: PASS.
+- Total executed tests: 17 passed.
+
+Non-blocking observations:
+
+- Gradle Configuration.setVisible deprecation.
+- Project dependency notation deprecation.
+- SDK XML version mismatch warning.
+- Android Test Services appops command returned 255,
+  reporting no UID for androidx.test.services.
+  Both instrumentation tests nevertheless passed.
+
+The WU1.4I technical validation is complete for DEV.
+Merge request review and integration remain pending.
+
+Design-system visual acceptance, broader accessibility,
+STAGING/PRO validation, feature dependency graphs and
+session scopes remain outside this acceptance.
+
+No application release is implied.

@@ -20,7 +20,7 @@ server integration.
 - Kotlin
 - Jetpack Compose
 - Material 3
-- Hilt
+- Koin
 - Retrofit and OkHttp
 - Gradle Kotlin DSL
 - Android product flavors: dev, staging and pro

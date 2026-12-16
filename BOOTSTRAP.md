@@ -27,7 +27,7 @@ The durable repository decisions are maintained in
 - [x] Enforce and verify branch protections.
 - [x] Record publication acceptance and evidence.
 
-- [ ] Verify the first protected-branch merge and subsequent mirror synchronization.
+- [x] Verify the first protected-branch merge and subsequent mirror synchronization.
 
 ## Deferred engineering work
 

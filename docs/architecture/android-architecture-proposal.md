@@ -1,6 +1,6 @@
 # Android architecture proposal
 
-Accepted owner choices for the proposed WU1 foundation are one app module, feature-first package boundaries/Clean Architecture, Kotlin/Compose, Material 3 adapted to InkScroller tokens and Cinematic Canvas, Gradle Kotlin DSL + Version Catalog, Hilt, Coroutines/Flow/StateFlow/ViewModel, Retrofit + OkHttp, Kotlin Serialization, and Navigation Compose. This is a plan, not implementation. Room, DataStore, Paging 3, Coil, and WorkManager are scope-gated. Preserve API v1.0.1 compatibility. See [design inventory](../migration/design-system-inventory.md) and [API inventory](../migration/api-contract-inventory.md).
+Accepted owner choices for the proposed WU1 foundation are one app module, feature-first package boundaries/Clean Architecture, Kotlin/Compose, Material 3 adapted to InkScroller tokens and Cinematic Canvas, Gradle Kotlin DSL + Version Catalog, Koin, Coroutines/Flow/StateFlow/ViewModel, Retrofit + OkHttp, Kotlin Serialization, and Navigation Compose. This document records accepted architecture and planned boundaries. Room, DataStore, Paging 3, Coil, and WorkManager are scope-gated. Preserve API v1.0.1 compatibility. See [design inventory](../migration/design-system-inventory.md) and [API inventory](../migration/api-contract-inventory.md).
 
 ## Accepted choices and implementation boundaries
 
@@ -10,7 +10,7 @@ Accepted owner choices for the proposed WU1 foundation are one app module, featu
 | Language and UI | Kotlin + Jetpack Compose; single-activity shell. | Native direction accepted; XML only if a concrete integration constraint requires it. |
 | Design system | Material 3 adapted to InkScroller tokens and Cinematic Canvas. | Components are primitives, not product styling; preserve identity. |
 | Build | Gradle Kotlin DSL + Version Catalog. | Centralized declarations; versions must satisfy the WU1 compatibility matrix. |
-| Dependency injection | Hilt with constructor injection and test overrides. | Generated wiring cost accepted for consistent app composition. |
+| Dependency injection | Koin with constructor injection and Kotlin DSL. | See ADR-001; verify dependency graphs and scope behavior as modules are introduced. |
 | Async and state | Coroutines, Flow, StateFlow, and ViewModel. | Structured concurrency and lifecycle-aware state; INK-272 remains a client resilience constraint, not control of backend Jikan latency. |
 | HTTP | Retrofit + OkHttp behind repository/data-source boundaries. | One stack with bounded timeouts, cancellation, auth and testability; Retrofit/OkHttp 5 interoperability remains to be confirmed through dependency resolution and contract tests. |
 | Serialization | Kotlin Serialization DTOs. | Compiler plugin follows selected Kotlin Gradle plugin; runtime is versioned independently. |
@@ -23,7 +23,7 @@ Accepted owner choices for the proposed WU1 foundation are one app module, featu
 
 ## Application identity and environments
 
-Flutter Android build source verifies namespace/base ID `dev.devdigi.inkscroller`; `dev` suffix `.dev`, `staging` suffix `.stg`, and `pro` base ID without suffix (`android/app/build.gradle.kts:52-77,98-120`). Preserve these source-verified identities/flavors where supported by owner policy. App names and Firebase setup must be validated without copying credential/config content. No key properties, keystore, or signing materials were inspected. The Android target currently has no build/app files; these are migration requirements, not existing Android target state.
+Flutter Android build source verifies namespace/base ID `dev.devdigi.inkscroller`; `dev` suffix `.dev`, `staging` suffix `.stg`, and `pro` base ID without suffix (`android/app/build.gradle.kts:52-77,98-120`). Preserve these source-verified identities/flavors where supported by owner policy. App names and Firebase setup must be validated without copying credential/config content. No key properties, keystore, or signing materials were inspected. The native foundation now contains build and application files. The DEV flavor has passed build and device smoke validation.
 
 ## WU1 boundary and validation warning
 
@@ -38,3 +38,14 @@ Current official-document snapshot and compatibility analysis are in the [WU1 im
 3. Validate Firebase/environment provisioning and app-ID registration without exposing or copying secrets.
 4. Define cache freshness/offline behavior, account/library sync, and reader progress semantics before choosing persistence or pagination.
 5. Test design adaptation on Android form factors, system insets, font scale, accessibility, and performance while preserving the existing Cinematic Canvas identity.
+
+## WU1.4I — Dependency injection decision
+
+The owner selected Koin instead of Hilt on 2026-12-16.
+
+See [ADR-001](../decisions/adr-001-dependency-injection.md).
+Earlier Hilt implementation and validation records remain
+historical evidence.
+
+One app module, feature-first Clean Architecture and the
+existing networking stack remain unchanged.
