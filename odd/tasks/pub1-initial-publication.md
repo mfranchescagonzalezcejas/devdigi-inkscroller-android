@@ -30,11 +30,12 @@ and infrastructure changes are excluded.
 
 - [x] Preserve initial local checkpoint.
 - [x] Complete initial technical publication audit.
-- [ ] Review governance updates.
-- [ ] Accept project-level licensing decision.
-- [ ] Configure and verify private security reporting.
-- [ ] Create and verify canonical public GitLab repository.
-- [ ] Create and verify downstream public GitHub mirror.
+- [x] Review governance updates.
+- [x] Accept project-level licensing decision.
+- [x] Configure and verify private reporting through API.
+- [ ] Complete end-to-end private reporting test.
+- [x] Create and verify canonical public GitLab repository.
+- [x] Create and verify downstream public GitHub mirror.
 - [ ] Enforce and verify branch protection.
 - [ ] Publish approved history and verify remote commit identity.
 - [ ] Record owner acceptance.
@@ -59,3 +60,16 @@ Adapt the implementation of CI, dependency automation and
 contribution workflows to the canonical GitLab repository.
 
 Remote security reporting and enforcement remain pending.
+
+## Initial publication authorization
+
+- Governance commit: fefec4413d47ace99fe722698333fc636f5884e4.
+- GitLab project: 90401187.
+- GitHub repository: 1499568427.
+- Both public repositories verified empty before publication.
+- GitLab CI and GitHub Actions disabled.
+- Private vulnerability reporting configuration verified.
+- Functional delivery testing explicitly deferred by owner.
+- Initial native source publication authorized.
+
+This does not constitute application release acceptance.

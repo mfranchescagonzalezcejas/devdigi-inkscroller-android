@@ -12,7 +12,7 @@ This is the durable, canonical record of repository-operating decisions and thei
 |---|---|---|---|---|---|---|
 | Repository identity | Repository name and purpose | devdigi-inkscroller-android: native Android client | Project owner | Preserve InkScroller product identity | INK-273 and INK-275 | Accepted |
 | Ownership | Maintainers and decision authority | Project owner controls scope and acceptance | Project owner | Explicit authorization and review boundaries | WU0 acceptance and WU1 authorization | Accepted |
-| Escalation | Support and security escalation path | Jira for planning; GitLab for code collaboration; GitHub private vulnerability reporting proposed | Project owner | Separate public work from sensitive reports | PUB1 security review; channel activation and test pending | Pending validation |
+| Escalation | Support and security escalation path | Jira for planning; GitLab for code collaboration; GitHub private vulnerability reporting configured | Project owner | Separate public work from sensitive reports | PUB1 security review; API configuration verified; delivery test pending | Pending validation |
 | Change governance | Branch, merge, commit, review, and traceability approach | GitLab canonical repository; GitHub push mirror; Jira INK; ODD; Conventional Commits; main and develop with focused merge requests | Project owner | Preserve traceability and repository authority | PUB1 publication plan | Remote enforcement pending |
 | Dependencies | Update ownership, review cadence, security response, and compatibility evidence | Version Catalog; retain the validated product tuple; monthly and advisory-driven review | Project owner | Preserve compatibility without unnecessary upgrades | WU1 toolchain evidence | Accepted baseline |
 | Hooks | Choose, decline, or defer a local change-check mechanism | Deferred | Project owner | No hook policy selected yet | Template does not install hooks | Deferred |
@@ -21,8 +21,8 @@ This is the durable, canonical record of repository-operating decisions and thei
 | Dependency automation | Choose, decline, or defer dependency-update automation | Deferred | Project owner | Version Catalog remains authoritative | Template baseline | Deferred |
 | Releases | Choose, decline, or defer versioning, approval, notes, rollback, and publication decisions | Preserve published app identity; release policy deferred | Project owner | Future Flutter-to-Kotlin update compatibility | INK-277 and validated Flutter baseline | Deferred |
 | AI review | Choose, decline, or defer optional AI-assisted review | Gentle AI integration planned; RDD/GGA policy pending | Project owner | Preserve deterministic tests and manual review fallback | Existing ODD workflow | Pending verification |
-| Public readiness | Publication readiness, residual-risk acknowledgement, and private-channel readiness | Public GitLab repository and GitHub mirror intended; no public code push until publication gates are accepted | Project owner | Preserve privacy and publication control | PUB1 staged audit and Gitleaks passed; initial local commit created | Security channel and licensing decision pending |
-| Licensing | Project and third-party licenses | Proprietary license matching the original Flutter client; preserve third-party licenses | Project owner | Do not grant distribution rights without approval | Original font OFL checksum verified; Flutter LICENSE verified against main and develop | Prepared for owner review |
+| Public readiness | Publication readiness, residual-risk acknowledgement, and private-channel readiness | Public GitLab repository and GitHub mirror intended; no public code push until publication gates are accepted | Project owner | Preserve privacy and publication control | PUB1 staged audit and Gitleaks passed; initial local commit created | License accepted; initial publication authorized; report delivery test pending |
+| Licensing | Project and third-party licenses | Proprietary license matching the original Flutter client; preserve third-party licenses | Project owner | Do not grant distribution rights without approval | Original font OFL checksum verified; Flutter LICENSE verified against main and develop | Accepted |
 
 ## Quality evidence
 
@@ -75,3 +75,16 @@ The repository uses a private GitLab commit email.
 WU1.4H build evidence predates the subsequent workstation JDK
 patch update. Runtime instrumentation, visual acceptance and
 validation of the updated environment remain pending.
+
+### PUB1.5 authorization
+
+The project owner accepted initial source publication with
+GitHub private vulnerability reporting enabled and its
+configuration verified through the API.
+
+End-to-end reporting remains untested and is not claimed
+as completed.
+
+GitLab is the canonical repository. GitHub is the intended
+downstream mirror. Remote mirroring and branch enforcement
+remain pending.

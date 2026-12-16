@@ -19,9 +19,10 @@ The durable repository decisions are maintained in
 
 ## Remaining publication decisions
 
-- [ ] Accept the proprietary license inherited from the original Flutter client.
-- [ ] Create and verify the public repository topology.
-- [ ] Activate and test the private security-reporting channel.
+- [x] Accept the proprietary license inherited from the original Flutter client.
+- [x] Create and verify the public repository topology.
+- [x] Activate and verify private reporting configuration.
+- [ ] Complete end-to-end private reporting testing.
 - [ ] Configure and verify GitLab-to-GitHub mirroring.
 - [ ] Enforce and verify branch protections.
 - [ ] Record publication acceptance and evidence.
