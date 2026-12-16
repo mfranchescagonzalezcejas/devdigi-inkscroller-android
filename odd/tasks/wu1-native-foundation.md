@@ -908,3 +908,60 @@ No production requests, signing changes, public APK
 publication, Flutter changes or backend code changes.
 
 Owner merge acceptance and integration remain pending.
+
+### WU1.6 integration reconciliation — 2026-12-17
+
+MR !6 integrated into develop at `75acba2250d49b7f8997b5485213f73917112b3d`.
+Reviewed tree `459118402ff36b33648030d25fe90f4814eb8bb6` preserved.
+28 JVM, 8 device regression and one recovered opt-in live test passed.
+Owner approved merge; source branch retained; main unchanged.
+Local closeout evidence checksums passed. STAGING/PRO, real timeout/cancellation
+coverage and auth/feature contracts remain deferred. Homelab allowlist persistence
+remains a separate infrastructure reconciliation. This supersedes pending MR status.
+
+## WU1.7A/B — Local ordinary quality gate
+
+See `docs/qa/quality-gates.md`. Add a single owner-operated local entry point,
+strict synthetic-tested report validation and private evidence retention.
+Preserve the accepted toolchain and application source. No Jenkins deployment,
+remote status, credential binding, branch-rule change, device install or release.
+
+Acceptance:
+- [x] Local quality contract and candidate prepared.
+- [x] Local gate execution and evidence verification.
+- [ ] Owner review and integration.
+- [ ] Trusted Jenkins integration and status acceptance (WU1.7C-E).
+
+### WU1.7A/B local validation — 2026-12-17
+
+The owner executed the new unified local quality gate
+against the fully staged candidate.
+
+Results:
+
+- Source identity and change hygiene: PASS.
+- Tracked source Gitleaks scan: PASS.
+- Validator synthetic tests: 9/9.
+- Android JVM tests: 28/28; no failures, errors or skips.
+- DEV AAR metadata, lint and application assembly: PASS.
+- DEV instrumentation APK assembly: PASS.
+- Gradle offline execution: successful in 7 seconds.
+- 84 actionable Gradle tasks: 23 executed, 61 up-to-date.
+- Private evidence and both APK archives: verified.
+- Application source and dependency pins unchanged.
+
+Validated tree:
+baf833b4f8dc6c401a7da8d12db333b41d237bf2.
+
+The 9 Python validator tests are separate from the
+28 Android JVM tests.
+
+No fresh device instrumentation or live API validation
+was performed in this work unit. WU1.6 device evidence
+remains applicable to the unchanged application source.
+
+The local validator is not a trusted execution boundary.
+Jenkins isolation, trusted orchestration, credential
+separation and remote status publication remain pending.
+
+Owner review and integration remain pending.

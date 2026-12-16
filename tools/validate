@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Owner-operated local validation. Not an authorization or sandbox boundary.
+set -euo pipefail
+umask 077
+export GIT_PAGER=cat GIT_TERMINAL_PROMPT=0
+
+MODE=offline
+case "${1:-}" in
+    '') ;;
+    --resolve-dependencies) MODE=resolve-dependencies ;;
+    *) echo 'Usage: tools/validate [--resolve-dependencies]' >&2; exit 2 ;;
+esac
+if [[ "$#" -gt 1 ]]; then exit 2; fi
+cd "$(git rev-parse --show-toplevel)"
+
+for tool in git python3 gitleaks sha256sum tar; do command -v "$tool" >/dev/null; done
+# Accept clean commits or a fully staged candidate. Never silently omit edits.
+git diff --quiet || { echo 'Stage the intended source changes first.' >&2; exit 1; }
+test -z "$(git ls-files --others --exclude-standard)" || {
+    echo 'Review untracked files before validation.' >&2; exit 1;
+}
+HEAD_SHA=$(git rev-parse HEAD)
+TREE=$(git write-tree)
+BASE=$(git merge-base HEAD origin/develop)
+STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/devdigi/inkscroller/evidence"
+mkdir -p "$STATE_ROOT"
+RUN=$(mktemp -d "$STATE_ROOT/quality-gate.XXXXXX")
+STAGE=preflight
+RESULT=FAIL
+
+finish() {
+    local rc=$?
+    trap - EXIT
+    set +e
+    if [[ -d "$RUN/snapshot" ]]; then rm -rf -- "$RUN/snapshot"; fi
+    {
+        echo "HEAD=$HEAD_SHA"
+        echo "BASE=$BASE"
+        echo "SOURCE_TREE=$TREE"
+        echo "MODE=$MODE"
+        echo "STAGE=$STAGE"
+        echo "EXIT_CODE=$rc"
+        echo "QUALITY_GATE=$RESULT"
+        echo 'DEVICE_TESTS=NOT_EXECUTED'
+        echo 'LIVE_API_TESTS=NOT_EXECUTED'
+        echo 'RELEASE=NOT_EXECUTED'
+    } > "$RUN/result.txt"
+    (
+        set -e -o pipefail
+        cd "$RUN"
+        find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+        sha256sum --check --strict SHA256SUMS >/dev/null
+    ) || { echo 'EVIDENCE_CHECKSUMS=FAILED' >&2; exit 1; }
+    cat "$RUN/result.txt"
+    echo "QUALITY_EVIDENCE_DIR=$RUN"
+    exit "$rc"
+}
+trap finish EXIT
+
+echo "QUALITY_EVIDENCE_DIR=$RUN"
+echo "SOURCE_TREE=$TREE"
+STAGE=git-diff
+# Compare the entire candidate (including committed branch changes) to the local merge base.
+git diff --check "$BASE" "$TREE" | tee "$RUN/git-diff-check.txt"
+git diff --name-only "$BASE" "$TREE" > "$RUN/changed-paths.txt"
+
+STAGE=secret-scan
+mkdir "$RUN/snapshot"
+git archive "$TREE" | tar -xf - -C "$RUN/snapshot"
+gitleaks dir --redact --no-banner "$RUN/snapshot" 2>&1 | tee "$RUN/gitleaks.txt"
+rm -rf -- "$RUN/snapshot"
+
+STAGE=validator-tests
+python3 -B tools/test_quality_report.py 2>&1 | tee "$RUN/validator-tests.txt"
+
+STAGE=gradle
+touch "$RUN/jvm-start"
+# Fixture-only build: never embed the three configured endpoint values.
+unset INKSCROLLER_DEV_API_BASE_URL INKSCROLLER_STAGING_API_BASE_URL INKSCROLLER_PRO_API_BASE_URL
+ARGS=(--console=plain --no-build-cache)
+if [[ "$MODE" == offline ]]; then ARGS+=(--offline); fi
+# --rerun is scoped to the JVM test task, not the entire task graph.
+./gradlew "${ARGS[@]}" \
+    :app:checkDevDebugAarMetadata \
+    :app:testDevDebugUnitTest --rerun \
+    :app:lintDevDebug \
+    :app:assembleDevDebug \
+    :app:assembleDevDebugAndroidTest \
+    </dev/null 2>&1 | tee "$RUN/gradle.txt"
+
+STAGE=jvm-report
+REPORTS=app/build/test-results/testDevDebugUnitTest
+test -d "$REPORTS"
+test -z "$(find "$REPORTS" -type f -name 'TEST-*.xml' ! -newer "$RUN/jvm-start" -print -quit)" || {
+    echo 'Stale JVM XML report detected.' >&2; exit 1;
+}
+python3 -B tools/quality_report.py "$REPORTS" --minimum 28 | tee "$RUN/jvm-summary.txt"
+cp -a "$REPORTS" "$RUN/jvm-reports"
+
+STAGE=artifact-archive
+mkdir "$RUN/build-candidates"
+install -m 600 app/build/outputs/apk/dev/debug/app-dev-debug.apk \
+    "$RUN/build-candidates/app-dev-debug.apk"
+install -m 600 app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk \
+    "$RUN/build-candidates/app-dev-debug-androidTest.apk"
+for report in app/build/reports/lint-results-devDebug.{xml,html}; do
+    if [[ -f "$report" ]]; then install -m 600 "$report" "$RUN/"; fi
+done
+
+STAGE=source-preservation
+git diff --quiet
+test -z "$(git ls-files --others --exclude-standard)"
+test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+test "$(git write-tree)" = "$TREE"
+STAGE=complete
+RESULT=PASS
