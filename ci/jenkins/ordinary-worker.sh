@@ -44,6 +44,7 @@ if [[ "$MODE" == offline ]]; then
     python3 -B ci/jenkins/test_evidence_transport.py 2>&1 | tee -a /work/evidence/validator-tests.txt
     python3 -B ci/jenkins/test_attempt_orchestration.py 2>&1 | tee -a /work/evidence/validator-tests.txt
     python3 -B ci/jenkins/test_agent_bridge.py 2>&1 | tee -a /work/evidence/validator-tests.txt
+    python3 -B ci/jenkins/test_live_runtime.py 2>&1 | tee -a /work/evidence/validator-tests.txt
 fi
 ARGS=(--no-daemon --no-build-cache --no-configuration-cache --no-scan --console=plain --max-workers=2 -Porg.gradle.java.installations.auto-download=false -Porg.gradle.java.installations.auto-detect=false -Porg.gradle.java.installations.paths=/jdk)
 if [[ "$MODE" == offline ]]; then ARGS+=(--offline); fi

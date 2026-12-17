@@ -1,0 +1,277 @@
+"""Trusted host dispatcher/observer for InkScroller. Never import from candidate SCM.
+
+Controller spool is private to Jenkins; host Docker access is trusted (root-equivalent).
+No service installation or job activation occurs by importing this module.
+"""
+import argparse
+import base64
+import hashlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import signal
+import subprocess
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+
+from attempt_orchestration import RuntimeSelection, bind_discovered
+from controller_authority import ControllerAuthority, JenkinsReader, sha256
+from evidence_intake import KINDS, MAX_ENVELOPE, durable_file, enroll, sync_directory
+from evidence_transport import PLAN_LIMIT, receive_evidence
+from mr_contract import PROJECT, REPO, MIB, git, require, strict_json
+from status_contract import BUILD_ROOT, JOB_ROOT, OWNER, NoRedirect, StatusReader, StatusTransport, active, positive, unique
+from status_coordinator import Coordinator, Journal, encoded, private, restore_binding
+
+RUN = re.compile(r'MR-([1-9][0-9]{0,8})-([1-9][0-9]{0,8})\Z')
+HOST = Path.home()/'.devdigi-inkscroller-ci'
+SPOOL = '/var/jenkins_home/inkscroller-runtime-v1'
+PUBLISHER = 45689356
+DISCOVERY = 45689353
+JENKINS_VERSION = '2.580.3'
+READER = 'inkscroller-ci-build-reader'
+FILES = {'request.json':MIB, 'dispatch.json':MIB, 'result-ready.json':4096,
+         'key.b64':44, 'received/plan.json':PLAN_LIMIT, 'received/envelope.zip':MAX_ENVELOPE,
+         'intake.ok':4096, 'blocked':4096}
+
+
+def name_for(b): return f'MR-{b.identity.iid}-{b.build_number}'
+
+
+def decode(raw): return json.loads(raw.decode('utf-8'),object_pairs_hook=unique)
+
+
+def secure_path(path, directory=False):
+    p=Path(path); require(p.is_absolute() and p.resolve(strict=True)==p,'noncanonical private path')
+    private(p,directory); return p
+
+
+def request_identity(name, data):
+    m=RUN.fullmatch(name)
+    require(m is not None and isinstance(data,dict) and set(data)=={'iid','build','job','url','queue_id','timestamp','agent'},'request schema')
+    iid,build=map(int,m.groups())
+    require(type(data['iid']) is int and data['iid']==iid and type(data['build']) is int and data['build']==build
+            and data['job']==f'{JOB_ROOT}/MR-{iid}' and data['url']==f'{BUILD_ROOT}MR-{iid}/{build}/'
+            and data['agent']=='victus-android' and positive(data['queue_id']) and positive(data['timestamp']),'request identity')
+    return RuntimeSelection(data['job'],build,data['agent'],data['url'])
+
+
+def trusted_build(reader,b,request):
+    d=reader.build(b)
+    require(all(type(d.get(k)) is type(v) and d[k]==v for k,v in {'number':b.build_number,'url':b.url,'queueId':request['queue_id'],'timestamp':request['timestamp'],'building':True}.items())
+            and d.get('result') is None,'unconfirmed running Jenkins build')
+
+
+def discover(reader, discovery, build_reader, name, request, root):
+    selection=request_identity(name,request); iid=request['iid']; project=f'/projects/{PROJECT}'
+    require(discovery.current_user().get('id')==DISCOVERY and reader.current_user().get('id')==PUBLISHER,'GitLab identity mismatch')
+    mr=discovery._get(f'{project}/merge_requests/{iid}')
+    require(mr.get('iid')==iid and mr.get('state')=='opened' and mr.get('draft') is False
+            and mr.get('author',{}).get('id')==OWNER and mr.get('source_project_id')==PROJECT
+            and mr.get('target_project_id')==PROJECT and mr.get('target_branch')=='develop','MR ineligible')
+    source=discovery._get(f'{project}/repository/branches/'+urllib.parse.quote(mr['source_branch'],safe=''))['commit']['id']
+    target=discovery._get(f'{project}/repository/branches/develop')['commit']['id']
+    with tempfile.TemporaryDirectory(prefix='discover-',dir=root) as tmp:
+        git(tmp,'init','--bare','--initial-branch=target')
+        git(tmp,'fetch','--no-tags','--no-recurse-submodules',REPO,
+            f'refs/merge-requests/{iid}/head:refs/heads/candidate','refs/heads/develop:refs/heads/target')
+        b,_=bind_discovered(tmp,mr,source,target,selection,PUBLISHER)
+    trusted_build(build_reader,b,request)
+    # The publisher snapshot is independently checked by Coordinator.start.
+    return b,mr
+
+
+class DockerSpool:
+    """Fixed container/path, no user-supplied shell fragments, bounded binary reads."""
+    PREFIX='set -eu; umask 077; r="$1"; shift; [ -d "$r" ] && [ ! -L "$r" ] && [ "$(readlink -f "$r")" = "$r" ] && [ "$(stat -c "%a:%u" "$r")" = "700:$(id -u)" ] || exit 5; '
+    DIR='d="$r/$1"; shift; [ -d "$d" ] && [ ! -L "$d" ] && [ "$(readlink -f "$d")" = "$d" ] && [ "$(stat -c "%a:%u" "$d")" = "700:$(id -u)" ] || exit 5; '
+    CHECK='f="$d/$1"; shift; [ -e "$f" ] || { [ ! -L "$f" ] && exit 4; exit 5; }; [ -f "$f" ] && [ ! -L "$f" ] && [ "$(readlink -f "$f")" = "$f" ] && [ "$(stat -c "%a:%u:%h" "$f")" = "600:$(id -u):1" ] || exit 5; '
+    def __init__(self,cid):
+        require(isinstance(cid,str) and re.fullmatch('[a-f0-9]{64}',cid),'container identity'); self.cid=cid
+    def call(self,script,*args,data=None,missing=False,cap=MIB):
+        proc=subprocess.run(['/usr/bin/docker','exec','-i','--user','jenkins',self.cid,'/bin/sh','-c',self.PREFIX+script,'ink-spool',SPOOL,*args],input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=150)
+        if missing and proc.returncode==4: return None
+        require(proc.returncode==0 and len(proc.stdout)<=cap,'controller spool unavailable or unsafe'); return proc.stdout
+    def names(self):
+        data=self.call('find "$r" -mindepth 1 -maxdepth 1 -type d -printf "%f\\n"',cap=16384)
+        names=data.decode('ascii').splitlines(); require(len(names)<=128 and all(RUN.fullmatch(n) for n in names),'spool directory inventory'); return sorted(names)
+    def read(self,name,field):
+        require(RUN.fullmatch(name) and field in FILES,'spool path')
+        if field.startswith('received/'):
+            # Missing received directory is normal before publication.
+            q='[ -d "$d/received" ] || { [ ! -L "$d/received" ] && exit 4; exit 5; }; [ ! -L "$d/received" ] && [ "$(stat -c "%a:%u" "$d/received")" = "700:$(id -u)" ] || exit 5; '
+        else: q=''
+        cap=FILES[field]; return self.call(self.DIR+q+self.CHECK+'head -c "$1" "$f"',name,field,str(cap+1),missing=True,cap=cap)
+    def write(self,name,field,data):
+        require(RUN.fullmatch(name) and field in {'dispatch.json','key.b64','intake.ok','blocked'} and type(data) is bytes and 0<len(data)<=FILES[field],'spool write path/size')
+        self.call(self.DIR+'f="$d/$1"; t=$(mktemp "$d/.host.XXXXXXXX"); trap \'rm -f -- "$t"\' EXIT; cat > "$t"; chmod 600 "$t"; [ ! -e "$f" ] && [ ! -L "$f" ] || exit 5; sync -f "$t"; mv -T -- "$t" "$f"',name,field,data=data,cap=0)
+    def retire_key(self,name):
+        require(RUN.fullmatch(name),'spool name'); self.call(self.DIR+'f="$d/key.b64"; if [ -e "$f" ] || [ -L "$f" ]; then [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c "%a:%u:%h" "$f")" = "600:$(id -u):1" ] || exit 5; rm -- "$f"; fi',name,cap=0)
+
+
+class Runtime:
+    def __init__(self,root,spool,reader,discovery,publisher,build_reader,pin,select=discover):
+        self.root=secure_path(root,True); self.spool=spool; self.reader=reader; self.discovery=discovery; self.select=select
+        self.authority=ControllerAuthority(self.root/'authority',build_reader,pin)
+        self.journal=Journal(self.root/'journal'); self.coordinator=Coordinator(self.journal,reader,publisher,self.authority)
+        self.claims=secure_path(self.root/'claims',True); self.keys={}
+    def block(self,name):
+        self.keys.pop(name,None); self.spool.retire_key(name)
+        if self.spool.read(name,'blocked') is None: self.spool.write(name,'blocked',b'blocked; inspect trusted host journal\n')
+    def dispatch(self,name):
+        raw=self.spool.read(name,'request.json'); require(raw is not None,'missing request')
+        req=decode(raw); request_identity(name,req)
+        claim=self.claims/name
+        require(not claim.exists() and not claim.is_symlink(),'dispatch already claimed; no automatic replay')
+        claim.mkdir(mode=0o700); sync_directory(self.claims)
+        b,mr=self.select(self.reader,self.discovery,self.authority.reader,name,req,self.root)
+        require(name_for(b)==name,'selected build mismatch')
+        e=enroll(self.authority.root,b,self.authority.reader,self.authority.deployment)
+        require(e['queue_id']==req['queue_id'] and e['timestamp']==req['timestamp'],'enrollment request mismatch')
+        self.coordinator.start(b)
+        self.spool.write(name,'dispatch.json',encoded(dict(binding=b.exact(),enrollment=e,metadata=mr)))
+        print(f'DISPATCH_RUNNING={name}',flush=True)
+    def binding(self,name):
+        path=secure_path(self.authority.root/name,True); e=strict_json(path/'enrollment.json'); b=restore_binding(e['binding'])
+        require(name_for(b)==name and self.authority.enrollment(b)[1]==e,'attempt binding'); return b,e
+    def running(self,b):
+        with self.journal.locked(b) as path:
+            row=self.coordinator.current(self.journal.load(path,b),b,'running')
+            self.coordinator.authorized(b,row['pipeline_id'])
+            statuses,pipelines,_,_=self.coordinator.remote(b)
+            active(b,statuses,pipelines,row['job_id'],row['pipeline_id'])
+            require(self.authority.record(b)['building'],'build ended before intake')
+    def progress(self,name):
+        if self.spool.read(name,'blocked') is not None or self.spool.read(name,'intake.ok') is not None: return
+        if self.spool.read(name,'dispatch.json') is None:
+            if self.spool.read(name,'request.json') is not None: self.dispatch(name)
+            return
+        b,e=self.binding(name)
+        ready=self.spool.read(name,'result-ready.json')
+        if ready is None: return
+        d=decode(ready); require(isinstance(d,dict) and set(d)=={'kind'} and d['kind'] in KINDS,'result kind')
+        kind=d['kind']
+        claim=self.claims/name/'key-issued'
+        if name not in self.keys:
+            self.running(b)
+            require(not claim.exists() and not claim.is_symlink(),'lost key; no reissue')
+            require(self.spool.read(name,'key.b64') is None,'unexpected key file')
+            durable_file(claim,b'issued\n'); key=secrets.token_bytes(32)
+            self.keys[name]=(key,time.monotonic()+600,kind)
+            self.spool.write(name,'key.b64',base64.b64encode(key)); return
+        key,deadline,expected=self.keys[name]
+        require(time.monotonic()<deadline and kind==expected,'key expired or result changed')
+        plan=self.spool.read(name,'received/plan.json')
+        if plan is None: return
+        try:
+            self.running(b)
+            payload=self.spool.read(name,'received/envelope.zip'); require(payload is not None,'missing envelope')
+            with tempfile.TemporaryDirectory(prefix='receive-',dir=self.root) as tmp:
+                p=Path(tmp); durable_file(p/'plan.json',plan); durable_file(p/'envelope.zip',payload)
+                receive_evidence(self.authority,b,e,kind,key,p)
+            self.running(b)
+            self.spool.write(name,'intake.ok',encoded({'kind':kind})); print(f'INTAKE_VERIFIED={name}:{kind}',flush=True)
+        finally:
+            self.keys.pop(name,None); self.spool.retire_key(name)
+    def observe(self,name):
+        b,_=self.binding(name); run=self.authority.root/name
+        if (run/'observed-terminal').exists(): return
+        record=self.authority.record(b)
+        if record['building']: return
+        self.keys.pop(name,None); self.spool.retire_key(name)
+        with self.journal.locked(b) as path: rows=self.journal.load(path,b)
+        if not rows: return
+        current=rows[-1]; require(current['binding']==b.exact(),'attempt no longer current')
+        if current['phase'] in ('start_intent','finish_intent'):
+            current=self.coordinator.recover(b)  # GET only, never repeat uncertain POST
+        if current['phase']=='running': current=self.coordinator.finish(b)
+        require(current['phase']=='terminal','terminal state unconfirmed')
+        durable_file(run/'observed-terminal',encoded(current)); print(f'COMPLETED_STATUS={name}:{current["plan"]["state"]}',flush=True)
+    def tick(self):
+        for name in self.spool.names():
+            try: self.progress(name)
+            except Exception:
+                self.block(name); print(f'DISPATCH_BLOCKED={name}',flush=True)
+        for p in sorted(self.authority.root.iterdir()):
+            require(RUN.fullmatch(p.name) and not p.is_symlink() and p.is_dir(),'authority inventory')
+            try: self.observe(p.name)
+            except Exception: print(f'OBSERVATION_BLOCKED={p.name}; no blind POST',flush=True)
+    def close(self):
+        for name in list(self.keys): self.block(name)
+
+
+def docker(*args):
+    p=subprocess.run(['/usr/bin/docker',*args],capture_output=True,timeout=10)
+    require(p.returncode==0 and len(p.stdout)<=MIB,'Docker read unavailable'); return p.stdout.decode().strip()
+
+
+def internal_reader(token):
+    cid=docker('inspect','--format','{{.Id}}','jenkins'); require(re.fullmatch('[a-f0-9]{64}',cid),'container id')
+    require(docker('inspect','--format','{{.State.Running}}',cid)=='true','Jenkins not running')
+    networks=decode(docker('inspect','--format','{{json .NetworkSettings.Networks}}',cid).encode())
+    op=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    auth='Basic '+base64.b64encode((READER+':'+token).encode()).decode()
+    for net in networks.values():
+        try:
+            nid=net['NetworkID']; require(re.fullmatch('[a-f0-9]{64}',nid),'network id')
+            n=decode(docker('network','inspect','--format','{{json .}}',nid).encode())
+            ip=ipaddress.IPv4Interface(n['Containers'][cid]['IPv4Address']).ip
+            require(n['Driver']=='bridge' and str(ip)==net['IPAddress'] and ip.is_private and not (ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified),'unverified Docker bridge')
+            base=f'http://{ip}:8080/'
+            with op.open(base+'login',timeout=10) as r: require(r.status==200 and r.headers.get('X-Jenkins')==JENKINS_VERSION,'Jenkins endpoint mismatch')
+            with op.open(urllib.request.Request(base+'whoAmI/api/json',headers={'Authorization':auth}),timeout=10) as r:
+                d=decode(r.read(MIB+1)); require(r.headers.get('X-Jenkins')==JENKINS_VERSION and d.get('name')==READER and d.get('authenticated') is True,'reader identity mismatch')
+            class InternalOpener:
+                def open(self,request,timeout):
+                    url=request.full_url; require(url.startswith(BUILD_ROOT) and re.fullmatch(r'MR-[1-9][0-9]*/[1-9][0-9]*/api/json\?tree=number,url,queueId,timestamp,building,result',url[len(BUILD_ROOT):]),'unexpected Jenkins read URL')
+                    require(docker('inspect','--format','{{.Id}}','jenkins')==cid,'controller changed')
+                    # Confirm the container still owns the exact bridge IP before sending the token.
+                    current=decode(docker('network','inspect','--format','{{json .}}',nid).encode())
+                    require(current['Driver']=='bridge' and ipaddress.IPv4Interface(current['Containers'][cid]['IPv4Address']).ip==ip,'controller route changed')
+                    response=op.open(urllib.request.Request(base+url.removeprefix('https://jenkins.devdigi.dev/'),headers=dict(request.header_items())),timeout=timeout)
+                    if response.headers.get('X-Jenkins')!=JENKINS_VERSION: response.close(); raise ValueError('Jenkins version changed')
+                    return response
+            return cid,JenkinsReader(READER,token,InternalOpener())
+        except (OSError,ValueError,KeyError): continue
+    raise ValueError('no verified Jenkins bridge')
+
+
+def token(path):
+    p=secure_path(path); v=p.read_text(); require(16<=len(v)<=1024 and '\n' not in v and '\r' not in v,'credential shape'); return v
+
+
+def main():
+    a=argparse.ArgumentParser(); a.add_argument('--root',type=Path,required=True); a.add_argument('--pin',required=True); args=a.parse_args()
+    require(os.getuid()!=0 and sha256(args.pin),'host/pin mismatch')
+    require(args.root==HOST/'runtime-v1','unexpected runtime root')
+    manifest=Path(__file__).resolve().parents[2]/'SHA256SUMS'
+    require(hashlib.sha256(manifest.read_bytes()).hexdigest()==args.pin,'deployment manifest pin changed')
+    stage=secure_path(HOST/'credentials-staging-v1',True)
+    cid,build_reader=internal_reader(token(stage/'jenkins-reader.token'))
+    publisher=token(stage/'publisher.token'); discovery=StatusReader(token(stage/'discovery.token')); reader=StatusReader(publisher)
+    require(discovery.current_user().get('id')==DISCOVERY and reader.current_user().get('id')==PUBLISHER,'GitLab account mismatch')
+    runtime=Runtime(args.root,DockerSpool(cid),reader,discovery,StatusTransport(publisher),build_reader,args.pin)
+    # Single daemon: no concurrent key issuance/observer state.
+    import fcntl
+    lock=os.open(runtime.root/'runtime.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    try:
+        import stat
+        st=os.fstat(lock); require(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid() and st.st_nlink==1 and stat.S_IMODE(st.st_mode)==0o600,'runtime lock')
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        def stop(*_): raise KeyboardInterrupt
+        for sig in (signal.SIGTERM,signal.SIGINT,signal.SIGHUP): signal.signal(sig,stop)
+        while True:
+            runtime.tick()
+            time.sleep(3)
+    finally: runtime.close(); os.close(lock)
+
+
+if __name__=='__main__':
+    os.umask(0o077)
+    try: main()
+    except KeyboardInterrupt: pass
+    except Exception: raise SystemExit('TRUSTED_RUNTIME_BLOCKED; inspect local state without secrets')
