@@ -132,3 +132,7 @@ at 900 seconds. WU1.7F remains planned after D/E, not implemented.
 WU1.7D.2B adds 18 controller observation/evidence replay tests. Local receipts
 remain non-authoritative; the future independent CI requires trusted intake.
 See [CI](../ci.md). No change to the 900-second reuse or WU1.7F plan.
+
+WU1.7D.2C adds 18 authenticated-intake fixtures; local evidence reuse remains
+900 seconds. No actual credential, status or trusted deployment is activated.
+See [CI](../ci.md).
