@@ -97,3 +97,15 @@ AI subscription, autofix, coverage or connected test is required.
 - Jenkins must independently validate the exact candidate. Hooks can be bypassed
   by Git and do not enforce server policy. Staged/snapshot secret scans are not
   full Git history scans. Remote tag/release policy remains separate.
+
+## Local hook acceptance and CI baseline
+
+MR !8 integrated at 7284a7a550872bf88f039a3d0581d9afdf65d1a6.
+Lefthook 2.1.10: pre-commit, commit-msg, negative checks and actual
+pre-push evidence reuse passed. 28 JVM, 9 report and 11 hook-policy tests
+passed in the preceding validation. No duplicate Gradle execution on push.
+
+The first isolated CI baseline uses the same ordinary DEV tasks with an
+independently selected Gradle executable, a fresh workspace and a read-only
+project-specific dependency cache. It does not reuse local hook evidence.
+See [CI](../ci.md) for diagnostic boundaries. Remote CI is not deployed yet.

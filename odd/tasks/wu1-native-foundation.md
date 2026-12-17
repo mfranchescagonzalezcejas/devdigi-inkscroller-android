@@ -981,3 +981,61 @@ policy tests and retain the independent Jenkins trust boundary.
 
 Acceptance: local configuration, policy tests, actual hook behavior and owner
 review; no server or release changes. Hook acceptance evidence is kept privately.
+
+### WU1.7B.2/B.3 integration reconciliation — 2026-12-17
+
+MR !8 merged into develop at 7284a7a550872bf88f039a3d0581d9afdf65d1a6.
+Reviewed tree 4f7c5717c78e1db3f35ec2afa18857cd97f4b7e2 preserved;
+owner accepted, source branch retained, main unchanged. 28 JVM and 20 Python
+checks passed; real pre-commit/commit-msg/pre-push and evidence reuse passed.
+Notion and repository documentation distinguish Android native and Flutter.
+
+## WU1.7C — isolated CI baseline candidate
+
+- Controller, existing Multibranch and Android agent inventory: 5/5 PASS.
+- Toolchain and host capabilities inventoried; agent shares owner UID.
+- Synthetic systemd/Bubblewrap isolation and service cleanup: PASS.
+- First seed stopped at Bubblewrap remount of /input before candidate execution.
+  R2 mounts a dedicated input directory directly read-only; failed logs retained.
+- Project-specific cache provisioned from the accepted integrated baseline.
+- Fresh isolated offline baseline: PASS; separate JVM, lint and APK evidence.
+- Diagnostic worker and launcher staged; exact operational evidence retained privately.
+- Jenkins activation, trusted MR transport and independent status authority pending.
+- No changes to Music, Flutter, production, signing or remote settings.
+
+The owner-operated diagnostic is not authorization for arbitrary MR execution.
+Do not treat candidate-generated logs or checksums as a trusted attestation.
+
+### Observed isolated baseline — 2026-12-17
+
+The corrected R2 bootstrap passed both dependency seeding
+and fresh offline Android validation.
+
+| Measurement | Seed | Offline |
+| --- | --- | --- |
+| Gradle duration | 2m 34s | 2m 18s |
+| Tasks executed | 84/84 | 84/84 |
+| JVM tests | 28/28 | 28/28 |
+| Service memory peak | 4.1G | 3.9G |
+| Service swap | 0 | 0 |
+
+Offline Python checks: 9 report tests and 11 hook-policy tests.
+Gitleaks, Android Lint, both APK assemblies and APK ZIP structure
+validation passed. Cache inventory remained unchanged.
+Both temporary services were cleaned up successfully.
+
+The diagnostic validated the previously integrated source
+7284a7a550872bf88f039a3d0581d9afdf65d1a6, not this subsequent
+infrastructure/documentation candidate as an Android source tree.
+
+The diagnostic worker's Git diff check is not an MR-versus-target
+change gate. A trusted MR execution policy, bounded artifact
+transport, authorization and external status publication remain
+necessary before remote CI activation.
+
+The SDK XML version warning and Gradle deprecation warnings
+remain deferred for toolchain review. The read-only dependency
+cache is an incubating Gradle feature.
+
+No physical-device tests, live API validation, release signing
+or publication were performed.
