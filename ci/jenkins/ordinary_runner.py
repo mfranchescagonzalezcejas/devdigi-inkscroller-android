@@ -128,7 +128,11 @@ def service_cleanup(unit):
             'service cleanup unconfirmed')
 
 
-def execute(approval, metadata, config):
+class VerifiedJvmFailure(Rejected):
+    """The runner captured bounded JVM failure evidence after cleanup."""
+
+
+def execute(approval, metadata, config, *, on_run=None):
     identity=Identity.parse(strict_json(approval))
     mr=strict_json(metadata)
     cfg=config_load(config)
@@ -137,6 +141,7 @@ def execute(approval, metadata, config):
         enough_ram()
         verify_cache(cfg['cache'],cfg['cache_manifest_sha256'])
         run=Path(tempfile.mkdtemp(prefix='ordinary.',dir=cfg['output_root']))
+        if on_run is not None: on_run(run)
         print('PILOT_EVIDENCE_DIR='+str(run),flush=True)
         report=prepare(identity,mr,run/'candidate')
         inp=run/'input'; inp.mkdir(mode=0o700)
@@ -171,7 +176,7 @@ def execute(approval, metadata, config):
                 capture_failure(run,identity,report,rc)
             except (OSError,ValueError,ET.ParseError):
                 raise Rejected('offline service failed: '+str(rc)+'; no verified JVM evidence') from None
-            raise Rejected('offline JVM validation failed; bounded diagnostic receipt retained')
+            raise VerifiedJvmFailure('offline JVM validation failed; bounded diagnostic receipt retained')
         require(b'OFFLINE_MR_BUILD=PASS' in (run/'service.log').read_bytes().splitlines(),'worker terminal marker missing')
         result=collect(work/'evidence',run/'artifacts')
         receipt={'identity':identity.__dict__,'candidate':report,'artifacts':result,'service_exit':rc,

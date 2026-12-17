@@ -142,3 +142,6 @@ Python gate (150 Python + 28 JVM); no live status or deployment authority.
 
 WU1.7D.3 separates automatic eligible CI from native human merge review.
 Future/local gate: 176 Python + 28 JVM. No live authority or settings changed.
+
+WU1.7D.4 adds 10 synthetic runner/export bridge tests (186 Python + 28 JVM).
+No actual Multibranch, status publication or operational bridge is enabled.
