@@ -1337,3 +1337,35 @@ bounds, compression, duplicate and unsafe entries. Local/future worker gate:
 138 Python + 28 JVM. Current manual pilot untouched. Next: controller/agent
 transport wiring, non-operational Multibranch setup and actual readback,
 then authorized status acceptance. WU1.7F remains planned after D/E.
+
+## WU1.7D.2E — Bounded authenticated evidence transport (candidate, not deployed)
+
+MR !16 baseline: `eaa0de1101db1d119eb0547d0d8fd91d5ed3be76`.
+Synthetic R3R transferred 1 KiB, 64 KiB and 1 MiB with matching SHA-256;
+SYNTHETIC exercised positive and JVM-negative authenticated intake with
+FakeReader, and BOUNDS transferred 16 MiB + 257 bytes in 17 blocks. The
+HMAC length check accepted 200 MiB and rejected zero and 200 MiB + 1 byte.
+The full 200 MiB live ZIP transfer and intake have not been tested.
+Network congestion during an unrelated rsync transfer was investigated;
+no Jenkins configuration change was needed to recover the basic transport.
+
+`evidence_transport.py` stages canonical Base64 blocks (1 MiB decoded)
+with a bounded versioned plan published last, whole and per-block SHA-256
+and the existing enrollment-bound HMAC. `evidence-transport.groovy` is a
+controller-owned helper, not a Jenkinsfile. It validates sizes and order,
+reconstructs an exclusive private file and checks an independent readback.
+The receiver invokes the existing authenticated intake, never granting
+status authority from a transport hash or manifest. Plan/key/paths are
+handled only by a separately trusted caller; no secrets are logged or
+persisted by these helpers. Incomplete staging is not automatically retried.
+The RPC length precheck assumes immutable private staging; it is not a
+hard allocation bound against malicious same-UID mutation. Controller
+reconstruction uses bounded blocks; Python export and intake still buffer
+whole envelopes. Caller-owned deadline, attempt-specific key generation,
+delivery, cleanup, deployment pins, isolation, fresh authorization and real
+build observation remain necessary before operational wiring. No pilot
+activation, Multibranch, GitLab status writes or credentials in this unit.
+
+12 additional transport fixtures extend the future worker and local gate to
+150 Python + 28 Android JVM checks. A full local quality gate is required
+before publication; historical build results do not authorize this candidate.
