@@ -145,3 +145,7 @@ Future/local gate: 176 Python + 28 JVM. No live authority or settings changed.
 
 WU1.7D.4 adds 10 synthetic runner/export bridge tests (186 Python + 28 JVM).
 No actual Multibranch, status publication or operational bridge is enabled.
+
+WU1.7D.4 operational runtime candidate: 18 new synthetic host/agent/spool tests,
+204 Python + 28 Android JVM. Independent completed-build evidence replay and
+native live transport remain required; no status authority from local receipts.

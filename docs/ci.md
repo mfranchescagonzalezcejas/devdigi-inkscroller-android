@@ -520,3 +520,48 @@ up-to-date source. Acceptance must prove external status authority, stale-green
 blocking and native approval availability; do not change GitLab settings yet.
 
 10 additional bridge fixtures extend the gate to 186 Python + 28 Android JVM checks.
+
+### WU1.7D.4 — Operational dispatcher and completed-build observer candidate
+
+The accepted transport probe !21 demonstrated real external GitLab running and
+canceled transitions on one dedicated-publisher job/pipeline, without tests or
+merge authority. Native GitLab runners and Auto DevOps are disabled; the CI
+feature is private to allow external pipeline inventory. The Jenkins reader uses
+the authenticated internal Docker bridge, preserving the configured public build
+URL in status records. No reader token is sent to the public 403 route.
+
+The operational candidate uses a private Jenkins controller spool and a single
+trusted host Python service (Docker access is an existing root-equivalent trust
+boundary). No new network listener, webhook secret or agent publisher token.
+The reviewed controller inline definition registers the real MR job/build,
+queue ID and timestamp, uses fresh GitLab refs and the exact offline scope,
+then calls the existing isolated runner. The host enrolls and publishes running
+through the durable Coordinator before dispatch. The agent has no evidence key
+until the runner returns. After result readiness, one 32-byte key is generated
+in host memory, delivered through private controller/agent files, and retired.
+Existing FilePath block transport, HMAC intake and independent evidence replay
+are reused. The host observes completed Jenkins results separately; only a
+verified success becomes green, a verified JVM failure red, and other completed
+non-success canceled. Uncertain API intents are reconciled via GET only.
+
+Deployment is separate: pin exact code/config, create private controller and
+agent spool roots, verify Docker UID/ACL, render the reviewed inline template
+with the transport class and fixed paths, approve only the exact trusted script
+(not blanket sandbox signatures), start the host service, verify discovery and
+activate only for bounded acceptance. Never execute an MR Jenkinsfile. The
+controller spool is trusted; same-UID compromise is outside this boundary.
+
+Initial acceptance is restricted to same-project owner-authored non-draft MR
+HEAD with fresh develop ancestry and approved path scope. The dispatcher selects
+fresh candidate refs at registration, not webhook-provided object identity. A
+same-SHA repeat is blocked; stale/closed/changed-target attempts or incomplete
+success remain fail-closed for reconciliation rather than granting merge authority.
+No automatic stale-status invalidation or retention/reaper policy yet. Bound
+controller spool to 128 attempts; actual RPC deadlines, full evidence transfer,
+restart/cancellation cleanup and effective ACL require operational acceptance.
+Native mandatory approval and required pipeline/merge freshness remain separate.
+No changes to installed jobs, tokens, production or release authority by this MR.
+
+18 new synthetic runtime/agent/spool tests extend the gate to 204 Python and 28
+Android JVM checks. A detached Groovy syntax compile is not execution or CPS
+acceptance. The original manual Pilot remains disabled and unchanged.

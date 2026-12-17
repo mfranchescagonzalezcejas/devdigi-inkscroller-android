@@ -88,6 +88,7 @@ python3 -B ci/jenkins/test_evidence_intake.py 2>&1 | tee "$RUN/evidence-intake-t
 python3 -B ci/jenkins/test_evidence_transport.py 2>&1 | tee "$RUN/evidence-transport-tests.txt"
 python3 -B ci/jenkins/test_attempt_orchestration.py 2>&1 | tee "$RUN/attempt-orchestration-tests.txt"
 python3 -B ci/jenkins/test_agent_bridge.py 2>&1 | tee "$RUN/agent-bridge-tests.txt"
+python3 -B ci/jenkins/test_live_runtime.py 2>&1 | tee "$RUN/live-runtime-tests.txt"
 bash -n ci/jenkins/ordinary-launcher.sh
 bash -n ci/jenkins/ordinary-worker.sh
 

@@ -1,0 +1,147 @@
+"""Synthetic host dispatcher/observer cycles with real journal and HMAC intake."""
+import base64
+from dataclasses import replace
+import subprocess
+import tempfile
+from pathlib import Path
+import unittest
+
+from evidence_intake import export_evidence
+from evidence_transport import stage_payload
+from live_runtime import DockerSpool, Runtime, request_identity, name_for
+from live_agent import dispatch as agent_dispatch, run as agent_run
+from evidence_intake import durable_file
+from mr_contract import Rejected
+from status_coordinator import encoded
+from test_status_coordinator import Server
+import test_evidence_intake as fixtures
+
+
+class Spool:
+    def __init__(self): self.data={}
+    def names(self): return sorted({n for n,_ in self.data})
+    def read(self,name,field): return self.data.get((name,field))
+    def write(self,name,field,data):
+        if (name,field) in self.data: raise FileExistsError(field)
+        self.data[name,field]=data
+    def retire_key(self,name): self.data.pop((name,'key.b64'),None)
+
+
+class RuntimeTest(unittest.TestCase):
+    def setUp(self):
+        self.f=fixtures.IntakeTest(); self.f.setUp(); self.addCleanup(self.f.doCleanups)
+        self.b=self.f.b; self.name=name_for(self.b); self.s=Server(); self.spool=Spool()
+        self.root=self.f.root/'live'; self.root.mkdir(mode=0o700)
+        for name in ('authority','journal','claims'): (self.root/name).mkdir(mode=0o700)
+        self.request=dict(iid=self.b.identity.iid,build=self.b.build_number,job=self.b.job,url=self.b.url,
+                          queue_id=self.f.read.data['queueId'],timestamp=self.f.read.data['timestamp'],agent='victus-android')
+        self.spool.write(self.name,'request.json',encoded(self.request))
+        self.runtime=Runtime(self.root,self.spool,self.s,self.s,self.s,self.f.read,self.f.pin,select=self.select)
+    def select(self,reader,discovery,build_reader,name,request,root):
+        self.assertEqual((name,request,root),(self.name,self.request,self.root))
+        return self.b,self.s.snapshot(self.b)['mr']
+    def ready(self,kind): self.spool.write(self.name,'result-ready.json',encoded({'kind':kind}))
+    def send(self,kind,tampered=False):
+        self.ready(kind); self.runtime.progress(self.name)
+        key=base64.b64decode(self.spool.read(self.name,'key.b64'),validate=True)
+        self.spool.retire_key(self.name)
+        b,e=self.runtime.binding(self.name)
+        payload,mac=export_evidence(self.f.source_fixture(kind),b,e,kind,key)
+        plan=stage_payload(self.f.root/'staged',payload,mac)
+        self.spool.write(self.name,'received/plan.json',encoded(plan))
+        self.spool.write(self.name,'received/envelope.zip',payload+(b'x' if tampered else b''))
+    def complete(self,result):
+        self.f.read.data.update(building=False,result=result)
+        self.runtime.observe(self.name)
+        self.assertEqual(len(self.s.calls),2)
+        return self.s.calls[-1][1]['state']
+    def test_success(self):
+        self.runtime.dispatch(self.name); self.send('pass'); self.runtime.progress(self.name)
+        self.assertIsNotNone(self.spool.read(self.name,'intake.ok')); self.assertEqual(self.complete('SUCCESS'),'success')
+    def test_jvm_failure(self):
+        self.runtime.dispatch(self.name); self.send('android_jvm'); self.runtime.progress(self.name)
+        self.assertEqual(self.complete('FAILURE'),'failed')
+    def test_aborted_before_ready(self):
+        self.runtime.dispatch(self.name); self.assertEqual(self.complete('ABORTED'),'canceled')
+        self.assertIsNone(self.spool.read(self.name,'key.b64'))
+    def test_key_only_after_ready(self):
+        self.runtime.dispatch(self.name); self.runtime.progress(self.name)
+        self.assertIsNone(self.spool.read(self.name,'key.b64')); self.ready('pass'); self.runtime.progress(self.name)
+        self.assertEqual(len(self.spool.read(self.name,'key.b64')),44)
+    def test_duplicate_dispatch(self):
+        self.runtime.dispatch(self.name)
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),1)
+    def test_bad_request(self):
+        with self.assertRaises(Rejected): request_identity(self.name,self.request|{'agent':'other'})
+    def test_tampered_transfer(self):
+        self.runtime.dispatch(self.name); self.send('pass',tampered=True)
+        with self.assertRaises((ValueError,OSError)): self.runtime.progress(self.name)
+        self.assertIsNone(self.spool.read(self.name,'intake.ok')); self.assertNotIn(self.name,self.runtime.keys)
+    def test_stale_target_before_key(self):
+        self.runtime.dispatch(self.name); self.ready('pass'); self.s.target='d'*40
+        with self.assertRaises(Rejected): self.runtime.progress(self.name)
+        self.assertIsNone(self.spool.read(self.name,'key.b64'))
+    def test_lost_key_not_reissued(self):
+        self.runtime.dispatch(self.name); self.ready('pass'); self.runtime.progress(self.name)
+        self.runtime.keys.clear(); self.spool.retire_key(self.name)
+        self.runtime.tick(); self.assertIsNotNone(self.spool.read(self.name,'blocked'))
+        self.assertIsNone(self.spool.read(self.name,'key.b64'))
+    def test_uncertain_start_recovers_without_repost(self):
+        self.s.fail='after'
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.s.fail=None; self.assertEqual(self.complete('FAILURE'),'canceled')
+    def test_uncertain_finish_recovers_without_repost(self):
+        self.runtime.dispatch(self.name); self.f.read.data.update(building=False,result='ABORTED'); self.s.fail='after'
+        with self.assertRaises(Rejected): self.runtime.observe(self.name)
+        self.s.fail=None; self.runtime.observe(self.name); self.assertEqual(len(self.s.calls),2)
+    def test_unclassified_result_rejected(self):
+        self.runtime.dispatch(self.name); self.ready('invented')
+        with self.assertRaises(Rejected): self.runtime.progress(self.name)
+        self.assertIsNone(self.spool.read(self.name,'key.b64'))
+
+
+    def agent_fixture(self,publisher=45689356):
+        b=replace(self.b,publisher_id=publisher); root=self.f.root/'agent-cli'/self.name
+        root.parent.mkdir(mode=0o700); root.mkdir(mode=0o700)
+        e=self.f.enroll|{'binding':b.exact()}
+        durable_file(root/'dispatch.json',encoded({'binding':b.exact(),'enrollment':e,'metadata':self.s.snapshot(b)['mr']}))
+        return root,b
+    def test_agent_dispatch(self):
+        root,b=self.agent_fixture(); self.assertEqual(agent_dispatch(root)[0],b)
+    def test_agent_reject_wrong_publisher(self):
+        root,_=self.agent_fixture(123)
+        with self.assertRaises(Rejected): agent_dispatch(root)
+    def test_agent_reject_key_before_runner(self):
+        root,_=self.agent_fixture(); durable_file(root/'key.b64',base64.b64encode(b'k'*32))
+        with self.assertRaises(Rejected): agent_run(root,root/'unneeded-config.json')
+
+
+class LocalSpool(DockerSpool):
+    """Same fixed shell commands, no Docker or real credentials."""
+    def __init__(self,root): self.root=root
+    def call(self,script,*args,data=None,missing=False,cap=1024**2):
+        p=subprocess.run(['/bin/sh','-c',self.PREFIX+script,'ink-spool',str(self.root),*args],input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=10)
+        if missing and p.returncode==4: return None
+        if p.returncode!=0 or len(p.stdout)>cap: raise Rejected('spool rejected')
+        return p.stdout
+
+
+class SpoolTest(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.root=Path(t.name)
+        self.name='MR-19-2'; self.run=self.root/self.name; self.run.mkdir(mode=0o700); self.spool=LocalSpool(self.root)
+    def test_atomic_write_no_overwrite(self):
+        self.assertEqual(self.spool.names(),[self.name]); self.assertIsNone(self.spool.read(self.name,'dispatch.json'))
+        self.spool.write(self.name,'dispatch.json',b'{}')
+        with self.assertRaises(Rejected): self.spool.write(self.name,'dispatch.json',b'changed')
+        self.assertEqual(self.spool.read(self.name,'dispatch.json'),b'{}')
+    def test_reject_symlink(self):
+        (self.run/'request.json').symlink_to('/dev/null')
+        with self.assertRaises(Rejected): self.spool.read(self.name,'request.json')
+    def test_key_retirement(self):
+        self.spool.write(self.name,'key.b64',b'k'*44); self.spool.retire_key(self.name)
+        self.spool.retire_key(self.name); self.assertIsNone(self.spool.read(self.name,'key.b64'))
+
+
+if __name__=='__main__': unittest.main(verbosity=2)
