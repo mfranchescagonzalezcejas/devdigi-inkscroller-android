@@ -15,7 +15,7 @@ from status_contract import Binding, GATES, NoRedirect, controller, positive, un
 from status_coordinator import private
 
 # Pinned by the reviewed deployment; test suite additions require explicit revision.
-SUITES = (9,19,8,26,29,18,18,12)
+SUITES = (9,19,8,27,30,18,18,12,24)
 
 
 def sha256(value):

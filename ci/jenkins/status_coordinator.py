@@ -30,7 +30,8 @@ def private(path, directory=False):
 
 
 def restore_binding(data):
-    b = Binding(Identity.parse(data['identity']), data['ref'], data['note_id'],
+    require(isinstance(data, dict) and data.get('schema') == 2, 'binding schema')
+    b = Binding(Identity.parse(data['identity']), data['ref'],
                 data['build_number'], data['publisher_id'])
     require(data == b.exact(), 'journal binding mismatch')
     return b
@@ -65,7 +66,7 @@ class Journal:
             return []
         private(path)
         data = strict_json(path)
-        require(isinstance(data, dict) and set(data) == {'schema','attempts'} and data['schema'] == 1,
+        require(isinstance(data, dict) and set(data) == {'schema','attempts'} and data['schema'] == 2,
                 'journal schema')
         rows = data['attempts']
         require(isinstance(rows, list) and 0 < len(rows) <= MAX_ATTEMPTS, 'journal attempt count')
@@ -94,16 +95,13 @@ class Journal:
             if previous is not None:
                 prior, old = previous
                 require(old['phase'] == 'terminal' and b.build_number > prior.build_number and
-                        b.note_id not in seen_notes and pid == old['pipeline_id'] and
+                        pid == old['pipeline_id'] and
                         (jid is None or jid > old['job_id']), 'journal attempt ordering')
-            else:
-                seen_notes = set()
-            seen_notes.add(b.note_id)
             previous = (b,row)
         return rows
 
     def save(self, path, rows):
-        payload = encoded({'schema':1,'attempts':rows})
+        payload = encoded({'schema':2,'attempts':rows})
         require(len(payload) <= 1024**2, 'journal size')
         fd, tmp = tempfile.mkstemp(prefix='.attempt-',dir=self.root)
         try:
@@ -192,8 +190,8 @@ class Coordinator:
             if rows:
                 old = rows[-1]; prior = restore_binding(old['binding'])
                 require(retry is True and old['phase'] == 'terminal' and len(rows) < MAX_ATTEMPTS and
-                        b.build_number > prior.build_number and b.note_id not in {r['binding']['note_id'] for r in rows},
-                        'explicit fresh retry required; pending intents need recovery')
+                        b.build_number > prior.build_number,
+                        'explicit controller retry required; pending intents need recovery')
                 self.prior_jobs(rows,jobs)
                 pid = old['pipeline_id']
                 active(prior,statuses,pipelines,old['job_id'],pid,state=old['plan']['state'])

@@ -28,13 +28,11 @@ class FakeOpener:
 class StatusTest(unittest.TestCase):
     def setUp(self):
         self.i = Identity(PROJECT, 19, OWNER, 'a'*40, 'b'*40, 'c'*40)
-        self.b = Binding(self.i, 'feat/19-fixture', 90, 2, 123)
+        self.b = Binding(self.i, 'feat/19-fixture', 2, 123)
         self.mr = dict(project_id=PROJECT, source_project_id=PROJECT, target_project_id=PROJECT,
                        iid=19, state='opened', draft=False, author={'id': OWNER}, target_branch='develop',
                        source_branch=self.b.ref, sha=self.i.source,
                        diff_refs=dict(head_sha=self.i.source, base_sha=self.i.target, start_sha=self.i.target))
-        self.note = dict(id=90, system=False, body=self.b.approval, author={'id': OWNER},
-                         noteable_type='MergeRequest', noteable_iid=19)
         self.running = dict(binding=self.b.exact(), building=True, result=None)
         self.finished = dict(binding=self.b.exact(), building=False, result='SUCCESS')
         self.success = dict(binding=self.b.exact(), kind='controller-verified-pass-v1', complete=True,
@@ -45,14 +43,16 @@ class StatusTest(unittest.TestCase):
 
     def auth(self, **kw):
         return authorize(self.b, **(dict(mr=self.mr, source_tip=self.i.source, target_tip=self.i.target,
-                  note=self.note, user={'id':123}) | kw))
+                  user={'id':123}) | kw))
 
     def final(self, **kw):
         return terminal(self.b, **(dict(record=self.finished, evidence=self.success, statuses=[self.job],
                   pipelines=[self.pipe], job_id=8, pipeline_id=7) | kw))
 
-    def test_approval(self):
+    def test_no_merge_approval_required(self):
         self.auth()
+        for approved in (False, True):
+            self.auth(mr=self.mr | {'approved':approved})
 
     def test_head_pipeline(self):
         self.auth(mr=self.mr | {'head_pipeline':self.pipe}, pipeline_id=7)
@@ -69,9 +69,9 @@ class StatusTest(unittest.TestCase):
         for change in (dict(source_project_id=2), dict(draft=True), dict(state='closed')):
             with self.assertRaises(Rejected): self.auth(mr=self.mr | change)
 
-    def test_note_revoked_or_wrong_author(self):
-        for change in (dict(body='revoked'), dict(author={'id':123}), dict(id=91), dict(noteable_iid=20)):
-            with self.assertRaises(Rejected): self.auth(note=self.note | change)
+    def test_ineligible_mr(self):
+        for change in (dict(author={'id':123}), dict(iid=20), dict(target_branch='main'), dict(source_branch='feat/other')):
+            with self.assertRaises(Rejected): self.auth(mr=self.mr | change)
 
     def test_separate_publisher(self):
         with self.assertRaises(Rejected): replace(self.b, publisher_id=OWNER)
@@ -144,6 +144,26 @@ class StatusTest(unittest.TestCase):
         with self.assertRaises(Rejected): transport.post(self.b,self.final() | {'ref':'main'},8)
         self.assertEqual(len(fake.calls),1)
 
+
+    def test_reader_snapshot_does_not_read_approval_notes(self):
+        outer = self
+        paths = []
+        class Opener:
+            def open(inner, request, timeout):
+                path = urllib.parse.unquote(urllib.parse.urlsplit(request.full_url).path)
+                paths.append(path)
+                if path.endswith('/merge_requests/19'):
+                    data = outer.mr
+                elif path.endswith('/repository/branches/'+outer.b.ref):
+                    data = dict(name=outer.b.ref,commit={'id':outer.i.source})
+                elif path.endswith('/repository/branches/develop'):
+                    data = dict(name='develop',commit={'id':outer.i.target})
+                else: raise AssertionError(path)
+                response=FakeResponse(json.dumps(data).encode()); response.status=200
+                return response
+        snapshot=StatusReader(opener=Opener()).snapshot(self.b)
+        self.assertEqual(snapshot,dict(mr=self.mr,source_tip=self.i.source,target_tip=self.i.target))
+        self.assertEqual(len(paths),3)
 
     def test_reader_inventory(self):
         outer = self

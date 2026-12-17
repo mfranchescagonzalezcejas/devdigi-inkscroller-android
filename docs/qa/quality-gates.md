@@ -139,3 +139,6 @@ See [CI](../ci.md).
 
 WU1.7D.2E candidate adds 12 transport fixtures to the local/future-worker
 Python gate (150 Python + 28 JVM); no live status or deployment authority.
+
+WU1.7D.3 separates automatic eligible CI from native human merge review.
+Future/local gate: 176 Python + 28 JVM. No live authority or settings changed.

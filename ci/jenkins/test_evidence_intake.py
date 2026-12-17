@@ -21,7 +21,7 @@ class IntakeTest(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup)
         self.root=Path(t.name)
-        self.b=Binding(Identity(PROJECT,19,OWNER,'a'*40,'b'*40,'c'*40),'feat/19-fixture',90,2,123)
+        self.b=Binding(Identity(PROJECT,19,OWNER,'a'*40,'b'*40,'c'*40),'feat/19-fixture',2,123)
         self.read=FakeReader(self.b)
         self.control=self.root/'controller'; self.control.mkdir(mode=0o700)
         self.pin='e'*64; self.key=b'k'*32
@@ -118,7 +118,7 @@ class IntakeTest(unittest.TestCase):
         with self.assertRaises(Rejected): unpack(p,'pass',self.source)
 
     def test_cross_attempt_mac(self):
-        p,m=self.package(); other=replace(self.b,build_number=3,note_id=91)
+        p,m=self.package(); other=replace(self.b,build_number=3)
         self.read.data.update(number=3,url=other.url,queueId=24,timestamp=123457)
         new=enroll(self.control,other,self.read,self.pin)
         with self.assertRaises(Rejected): intake(self.authority,other,new,'pass',self.key,p,m)

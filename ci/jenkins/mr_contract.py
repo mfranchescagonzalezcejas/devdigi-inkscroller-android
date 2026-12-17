@@ -79,7 +79,7 @@ class Identity:
 
 
 def validate_metadata(identity, mr):
-    """Caller must authenticate owner approval and retrieve fresh GitLab metadata."""
+    """Check execution eligibility against fresh trusted GitLab metadata."""
     require(isinstance(mr, dict), 'invalid MR')
     require(all(type(mr.get(k)) is int and mr[k] == PROJECT
                 for k in ('project_id', 'source_project_id', 'target_project_id')), 'wrong project/fork')
