@@ -109,3 +109,13 @@ The first isolated CI baseline uses the same ordinary DEV tasks with an
 independently selected Gradle executable, a fresh workspace and a read-only
 project-specific dependency cache. It does not reuse local hook evidence.
 See [CI](../ci.md) for diagnostic boundaries. Remote CI is not deployed yet.
+
+## CI pilot validation
+
+The local gate additionally executes the 27 synthetic CI contract/coordinator
+tests and Bash syntax checks. The local evidence reuse contract requires both
+new test logs. The owner-only offline MR pilot is documented in [CI](../ci.md);
+no Jenkins job or GitLab status authority is deployed yet.
+
+The refined pilot runs all 47 Python checks offline before the DEV Gradle tasks.
+Jenkins enablement remains a separate owner acceptance.
