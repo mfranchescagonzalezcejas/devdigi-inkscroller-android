@@ -1116,3 +1116,15 @@ verify it, pin its current manifest and reuse the recorded shared locks.
 Do not reseed or compile in this deployment-preparation step. The ordinary
 local gate still validates the revised source. Actual isolated positive and
 negative MR runs, permission acceptance and remote CI remain pending.
+
+### WU1.7C.3B deployment reconciliation and C.3C acceptance plan
+
+MR !10 integrated at a729386294918c229ebe857ddb237d1160520fd0;
+reviewed tree, both commits and source branch preserved. Local gate: 28 JVM
+and 47 Python tests; Jenkins linter and disabled Pilot readback passed.
+The ACL probe incompatibility was recovered with a read-only observation.
+Owner access and denial for the observed non-owner principals were verified;
+no permissions were changed. C.3C uses this documentation-only MR as the
+reviewed pilot candidate. Expected negative identity rejection and positive
+isolated validation must be observed before acceptance; no result is assumed.
+Notion and repository documentation remain synchronized by native-client scope.

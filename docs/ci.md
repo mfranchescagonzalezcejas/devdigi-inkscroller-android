@@ -173,3 +173,23 @@ verify it, pin its current manifest and reuse the recorded shared locks.
 Do not reseed or compile in this deployment-preparation step. The ordinary
 local gate still validates the revised source. Actual isolated positive and
 negative MR runs, permission acceptance and remote CI remain pending.
+
+## WU1.7C.3C — Manual pilot acceptance
+
+MR !10 integrated with the reviewed tree preserved. The private deployment,
+cache identity, declarative linter and disabled inline job readback passed.
+The first ACL observation failed because ACL.ANONYMOUS2 was unavailable;
+a Spring Security authentication-based read-only probe recovered observation.
+The observed private realm and project matrix grant only the owner administrative
+access, with no build/configure permission for the recovery account or generic
+and anonymous principals. This is scoped to the observed configuration, not a
+claim against compromised administrators or future ACL changes.
+
+The pilot is enabled temporarily only after owner approval and fresh readback.
+Use a same-project documentation MR with exact reviewed source/target/tree.
+First reject a mismatched source SHA, then validate the exact candidate offline.
+Verify actual completed Jenkins build results and private evidence, including
+cache integrity and cleanup. Restore the disabled job and interlock afterwards.
+Identity rejection is distinct from a genuine failing Android build; the latter
+remains a separate acceptance case. No status publication, automatic merge,
+webhook, release or arbitrary external MR execution is authorized here.
