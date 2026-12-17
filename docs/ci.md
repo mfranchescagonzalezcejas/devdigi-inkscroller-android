@@ -280,3 +280,45 @@ The 26 new fixture tests are included in the local quality gate and the
 future deployed worker, giving 73 Python + 28 Android JVM checks. The current
 installed pilot still runs its reviewed 47 Python checks. Reuse the sealed
 InkScroller dependency cache; no dependency or product source changes.
+
+## WU1.7D.2A — Durable status lifecycle (candidate, not deployed)
+
+MR !13 integrated at `3456b10802b64a1f566f7ede1c3becd9c61a62a7`; reviewed source/tree, branch
+and main preserved. D.1 passed 28 JVM and 73 Python local tests, including
+26 status contract fixtures. Reuse that acceptance; do not rebuild D.1.
+
+The controller-side `status_coordinator.py` separates intent, POST and readback.
+It holds a nonblocking project lock and atomically persists a private journal
+with fsync before each POST. A journal is keyed by project/source/ref, with
+MR identity, exact binding, attempt ordering, job/pipeline, planned transition
+and terminal controller proof digest. It refuses to adopt unknown external
+jobs or a conflicting MR lineage. Journal files are bounded and private;
+this is not protection against a compromised controller UID.
+
+First attempt requires no existing external pipeline. Retry is explicit,
+requires a prior observed terminal attempt, a new owner approval note and
+higher exact build number, and uses the retained pipeline ID. Readback must
+show a distinct new job and unchanged terminal history. Never retry an
+ambiguous POST: restart recovery performs only authenticated reads and
+accepts only an exact observed result. A missing or inconsistent result,
+revoked authorization or changed proof blocks further publication; unresolved
+intents require a separately reviewed operational reconciliation procedure.
+An incomplete successful-build proof does not authorize success and leaves
+that attempt blocked pending operational resolution. No automatic cancel,
+new pipeline or status rewrite is inferred from incomplete evidence.
+
+The coordinator's reader, publisher and authority are trusted interfaces.
+The deployment must bind them to authenticated GitLab identities and actual
+Jenkins controller records, independent of candidate SCM, and read the
+completed build outside its own execution. A private agent receipt or
+candidate JSON is not a controller attestation. Synthetic tests exercise
+serialization, persistence, uncertain responses, retries, revocation,
+competing identities and success/failure/cancellation. Actual GitLab retry
+and readback behavior, controller/evidence adapter, terminal failure receipt,
+credential custody, Multibranch and real red/green acceptance are pending.
+No CLI, live status POST, deployment, dependency seed or policy changes.
+
+The future worker and local gate include the 29 new tests (102 Python plus
+28 JVM total at this checkpoint). The existing installed pilot is untouched.
+WU1.7F remains planned after D/E under INK-275; its roadmap patch is separate
+and no formatting, history scanning or hook hardening is implemented here.

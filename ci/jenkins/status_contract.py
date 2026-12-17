@@ -207,7 +207,7 @@ class StatusTransport:
         pid = planned.get('pipeline_id')
         require(pid is None or (isinstance(pid, str) and pid.isdigit() and int(pid) > 0), 'pipeline ID')
         require(planned == fields(b, state, int(pid) if pid else None), 'plan identity')
-        require((state == 'running' and pid is None and expected_job_id is None) or
+        require((state == 'running' and expected_job_id is None) or
                 (state in TERMINAL and pid is not None and positive(expected_job_id)), 'transition identity')
         request = urllib.request.Request(f'{API}/projects/{PROJECT}/statuses/{b.identity.source}',
             data=urllib.parse.urlencode(planned).encode('ascii'), method='POST',
