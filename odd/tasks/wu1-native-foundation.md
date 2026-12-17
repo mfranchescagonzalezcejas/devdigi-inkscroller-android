@@ -1426,3 +1426,32 @@ credential binding, status publication, GitLab settings or PROD mutation.
 176 Python + 28 JVM are the planned local/future-worker inventory: 24 new
 orchestration fixtures and two additional contract/coordinator regressions.
 Full local quality gate and real red/green/canceled acceptance remain pending.
+
+### WU1.7D.4 — Trusted runner/export adapter and detached Jenkins configuration
+
+The accepted automatic-CI contract is retained. The trusted agent bridge calls
+`ordinary_runner.execute` with an exclusive output observer and no evidence key;
+a typed JVM failure is returned only after the existing verified failure capture.
+Only after the runner returns does the separate export stage receive the ephemeral
+key. Existing evidence replay, HMAC, block transport and intake remain authoritative.
+The bridge is not a CLI or a protection against a compromised agent UID. Trusted
+callers must pin code/config, authenticate runtime and enrollment, enforce an RPC
+and process deadline, protect private immutable staging, retire keys and clean up.
+Operational failure without verified JVM evidence must not become a candidate failure.
+
+The detached Jenkins test selects same-project MR HEAD, excludes branch/tag/fork
+discovery, disables plugin status notifications and hook registration, and uses
+an inert sandboxed inline definition. It does not create, save, scan or schedule
+any job. `multibranch-disabled-inline.groovy` always fails closed, allocates no agent
+and contains no checkout or credential binding. Future configuration requires its
+own reviewed deployment, trusted runtime adapter and activation authorization.
+The test does not prove live discovery, callback execution or suppression of actual
+remote status writes. No real credentials are read or used for these tests.
+
+For merge freshness, the proposed GitLab setting is merge commit with semi-linear
+history, automatic rebase at merge disabled, and required successful pipelines
+(no skipped-pipeline exception). This preserves merge commits and requires an
+up-to-date source. Acceptance must prove external status authority, stale-green
+blocking and native approval availability; do not change GitLab settings yet.
+
+10 additional bridge fixtures extend the gate to 186 Python + 28 Android JVM checks.
