@@ -108,6 +108,25 @@ def reusable(run, tree, base, ctx, now=None):
         return False
 
 
+def outgoing_range(old,head,develop):
+    if not all(re.fullmatch(r'[0-9a-f]{40}',x) for x in (old,head,develop)):
+        raise ValueError('Invalid outgoing history identity')
+    return (develop if old=='0'*40 else old)+'..'+head
+
+
+def scan_outgoing(old,head):
+    develop=git('rev-parse','origin/develop')
+    revision_range=outgoing_range(old,head,develop)
+    if old!='0'*40:
+        result=subprocess.run(['git','merge-base','--is-ancestor',old,head],stdin=subprocess.DEVNULL)
+        if result.returncode==1:
+            revision_range=outgoing_range('0'*40,head,develop)  # rebased feature branch
+        elif result.returncode!=0:
+            raise ValueError('Remote history unavailable; fetch before pushing')
+    subprocess.run(['gitleaks','git','--log-opts=--full-history -m '+revision_range,'--redact','--no-banner','.'],stdin=subprocess.DEVNULL,check=True)
+    print('OUTGOING_HISTORY_GITLEAKS=PASS',flush=True)
+
+
 def pre_push():
     head = git('rev-parse', 'HEAD')
     rows = list(sys.stdin)
@@ -117,6 +136,7 @@ def pre_push():
         raise ValueError('Push must name the checked-out branch')
     if git('status', '--porcelain'):
         raise ValueError('Pre-push requires a clean committed candidate')
+    scan_outgoing(rows[0].split()[3],head)
     tree = git('rev-parse', 'HEAD^{tree}')
     base = git('merge-base', 'HEAD', 'origin/develop')
     marker = Path(git('rev-parse', '--git-path', 'inkscroller-quality-latest'))

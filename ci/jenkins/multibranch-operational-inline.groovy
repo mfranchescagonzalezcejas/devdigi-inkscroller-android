@@ -19,13 +19,17 @@ import java.util.concurrent.Callable
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import jenkins.model.Jenkins
+import jenkins.scm.api.SCMRevisionAction
+import io.jenkins.plugins.gitlabbranchsource.MergeRequestSCMRevision
+import jenkins.scm.api.mixin.ChangeRequestCheckoutStrategy
+import jenkins.scm.api.SCMHeadOrigin
 
 // __TRANSPORT_CLASS__
 
 @NonCPS
 Path control(String name) {
     assert name ==~ /MR-[1-9][0-9]{0,8}-[1-9][0-9]{0,8}/
-    Path parent=Paths.get('/var/jenkins_home/inkscroller-runtime-v1')
+    Path parent=Paths.get('/var/jenkins_home/inkscroller-runtime-v2')
     assert Jenkins.get().getRootDir().toPath().toRealPath()==parent.parent
     assert parent.toRealPath()==parent && Files.isDirectory(parent,LinkOption.NOFOLLOW_LINKS)
     assert Files.getPosixFilePermissions(parent)==PosixFilePermissions.fromString('rwx------')
@@ -62,9 +66,16 @@ String register(String nodeName,String changeId,String branchName,String buildUr
     String job="DevDigi-InkScroller-CI/GitLab-Multibranch/MR-${changeId}"
     String url="https://jenkins.devdigi.dev/job/DevDigi-InkScroller-CI/job/GitLab-Multibranch/job/MR-${changeId}/${n}/"
     assert r.getParent().getFullName()==job && buildUrl==url && r.isBuilding() && r.getQueueId()>0
+    def actions=r.getActions(SCMRevisionAction).findAll{it.getSourceId()=='inkscroller-d4e-source'}
+    assert actions.size()==1 && actions[0].getRevision() instanceof MergeRequestSCMRevision : 'Missing exact scheduled SCM revision; no dispatch'
+    def revision=actions[0].getRevision(); def head=revision.getHead()
+    assert head.getName()==branchName && head.getTarget().getName()=='develop' && head.getOrigin() instanceof SCMHeadOrigin.Default && head.getCheckoutStrategy()==ChangeRequestCheckoutStrategy.HEAD
+    String source=revision.getHeadHash(); String target=revision.getBaseHash()
+    assert source==~ /[0-9a-f]{40}/ && target==~ /[0-9a-f]{40}/ && source!=target
     String name="MR-${changeId}-${n}"
+    assert !Files.exists(control(name).parent.resolveSibling('inkscroller-runtime-v2-archive').resolve(name),LinkOption.NOFOLLOW_LINKS)
     Path p=control(name); Files.createDirectory(p,PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString('rwx------')))
-    publish(p,'request.json',JsonOutput.toJson([iid:Integer.parseInt(changeId),build:n,job:job,url:url,queue_id:r.getQueueId(),timestamp:r.getTimeInMillis(),agent:nodeName])+'\n')
+    publish(p,'request.json',JsonOutput.toJson([iid:Integer.parseInt(changeId),build:n,job:job,url:url,queue_id:r.getQueueId(),timestamp:r.getTimeInMillis(),agent:nodeName,scheduled_source:source,scheduled_target:target])+'\n')
     return name
 }
 
@@ -152,7 +163,12 @@ void checkIntake(String name,String kind) {
 @NonCPS
 void retire(String name) {
     try { Files.deleteIfExists(control(name).resolve('key.b64')) } finally {
-        bounded(30) { FilePath p=remoteRoot(name,false).child('key.b64'); if (p.exists()) { assert !p.isDirectory(); p.delete() }; return null }
+        bounded(30) {
+            def c=Jenkins.get().getComputer('victus-android'); assert c!=null && c.isOnline() && c.getChannel()!=null
+            FilePath root=new FilePath(c.getChannel(),'__AGENT_RUNTIME__').child(name)
+            if (root.exists()) { assert root.isDirectory(); FilePath p=root.child('key.b64'); if (p.exists()) { assert !p.isDirectory(); p.delete(); assert !p.exists() } }
+            return null
+        }
     }
 }
 

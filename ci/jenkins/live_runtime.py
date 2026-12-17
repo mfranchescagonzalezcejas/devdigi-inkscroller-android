@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import secrets
 import signal
+import shutil
 import subprocess
 import tempfile
 import time
@@ -29,7 +30,8 @@ from status_coordinator import Coordinator, Journal, encoded, private, restore_b
 
 RUN = re.compile(r'MR-([1-9][0-9]{0,8})-([1-9][0-9]{0,8})\Z')
 HOST = Path.home()/'.devdigi-inkscroller-ci'
-SPOOL = '/var/jenkins_home/inkscroller-runtime-v1'
+SPOOL = '/var/jenkins_home/inkscroller-runtime-v2'
+MIN_FREE = 2*1024**3
 PUBLISHER = 45689356
 DISCOVERY = 45689353
 JENKINS_VERSION = '2.580.3'
@@ -52,12 +54,18 @@ def secure_path(path, directory=False):
 
 def request_identity(name, data):
     m=RUN.fullmatch(name)
-    require(m is not None and isinstance(data,dict) and set(data)=={'iid','build','job','url','queue_id','timestamp','agent'},'request schema')
+    require(m is not None and isinstance(data,dict) and set(data)=={'iid','build','job','url','queue_id','timestamp','agent','scheduled_source','scheduled_target'},'request schema')
     iid,build=map(int,m.groups())
     require(type(data['iid']) is int and data['iid']==iid and type(data['build']) is int and data['build']==build
             and data['job']==f'{JOB_ROOT}/MR-{iid}' and data['url']==f'{BUILD_ROOT}MR-{iid}/{build}/'
             and data['agent']=='victus-android' and positive(data['queue_id']) and positive(data['timestamp']),'request identity')
+    require(all(isinstance(data[k],str) and re.fullmatch('[a-f0-9]{40}',data[k]) and data[k]!='0'*40
+                for k in ('scheduled_source','scheduled_target')) and data['scheduled_source']!=data['scheduled_target'],'scheduled revision identity')
     return RuntimeSelection(data['job'],build,data['agent'],data['url'])
+
+
+def match_scheduled(request, source, target):
+    require(request['scheduled_source']==source and request['scheduled_target']==target,'scheduled SCM revision is stale')
 
 
 def trusted_build(reader,b,request):
@@ -75,6 +83,8 @@ def discover(reader, discovery, build_reader, name, request, root):
             and mr.get('target_project_id')==PROJECT and mr.get('target_branch')=='develop','MR ineligible')
     source=discovery._get(f'{project}/repository/branches/'+urllib.parse.quote(mr['source_branch'],safe=''))['commit']['id']
     target=discovery._get(f'{project}/repository/branches/develop')['commit']['id']
+    match_scheduled(request,source,target)
+    require(mr.get('source_branch') not in ('test/275-wu17e-real-acceptance','test/275-wu17e-real-acceptance-r1','test/275-ci-status-api-probe-r1'),'historical acceptance branch')
     with tempfile.TemporaryDirectory(prefix='discover-',dir=root) as tmp:
         git(tmp,'init','--bare','--initial-branch=target')
         git(tmp,'fetch','--no-tags','--no-recurse-submodules',REPO,
@@ -109,6 +119,18 @@ class DockerSpool:
     def write(self,name,field,data):
         require(RUN.fullmatch(name) and field in {'dispatch.json','key.b64','intake.ok','blocked'} and type(data) is bytes and 0<len(data)<=FILES[field],'spool write path/size')
         self.call(self.DIR+'f="$d/$1"; t=$(mktemp "$d/.host.XXXXXXXX"); trap \'rm -f -- "$t"\' EXIT; cat > "$t"; chmod 600 "$t"; [ ! -e "$f" ] && [ ! -L "$f" ] || exit 5; sync -f "$t"; mv -T -- "$t" "$f"',name,field,data=data,cap=0)
+    def archive_exists(self,name):
+        require(RUN.fullmatch(name),'archive name')
+        raw=self.call('a="$r-archive"; [ -d "$a" ] && [ ! -L "$a" ] && [ "$(readlink -f "$a")" = "$a" ] && [ "$(stat -c "%a:%u" "$a")" = "700:$(id -u)" ] || exit 5; if [ -e "$a/$1" ] || [ -L "$a/$1" ]; then printf yes; else printf no; fi',name,cap=3)
+        require(raw in (b'yes',b'no'),'archive inventory'); return raw==b'yes'
+    def archive(self,name):
+        require(RUN.fullmatch(name),'archive name')
+        require(not self.archive_exists(name),'archived attempt name reused')
+        self.call(self.DIR+'a="$r-archive"; [ -d "$a" ] && [ ! -L "$a" ] && [ "$(readlink -f "$a")" = "$a" ] && [ "$(stat -c "%a:%u" "$a")" = "700:$(id -u)" ] && [ "$(stat -c %d "$a")" = "$(stat -c %d "$d")" ] && [ ! -e "$a/$(basename "$d")" ] && [ ! -L "$a/$(basename "$d")" ] && [ ! -e "$d/key.b64" ] && [ ! -L "$d/key.b64" ] || exit 5; mv -T -- "$d" "$a/$(basename "$d")"; sync -f "$a"',name,cap=0)
+    def free_bytes(self):
+        raw=self.call('df -Pk "$r"',cap=4096)
+        rows=raw.decode('ascii').splitlines(); require(len(rows)==2,'controller disk inventory')
+        fields=rows[1].split(); require(len(fields)==6 and fields[3].isdigit(),'controller disk observation'); return int(fields[3])*1024
     def retire_key(self,name):
         require(RUN.fullmatch(name),'spool name'); self.call(self.DIR+'f="$d/key.b64"; if [ -e "$f" ] || [ -L "$f" ]; then [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c "%a:%u:%h" "$f")" = "600:$(id -u):1" ] || exit 5; rm -- "$f"; fi',name,cap=0)
 
@@ -125,11 +147,14 @@ class Runtime:
     def dispatch(self,name):
         raw=self.spool.read(name,'request.json'); require(raw is not None,'missing request')
         req=decode(raw); request_identity(name,req)
+        require(not self.spool.archive_exists(name),'archived attempt name reused')
+        require(shutil.disk_usage(self.root).free>=MIN_FREE and self.spool.free_bytes()>=MIN_FREE,'runtime storage below reserve')
         claim=self.claims/name
         require(not claim.exists() and not claim.is_symlink(),'dispatch already claimed; no automatic replay')
         claim.mkdir(mode=0o700); sync_directory(self.claims)
         b,mr=self.select(self.reader,self.discovery,self.authority.reader,name,req,self.root)
         require(name_for(b)==name,'selected build mismatch')
+        match_scheduled(req,b.identity.source,b.identity.target)
         e=enroll(self.authority.root,b,self.authority.reader,self.authority.deployment)
         require(e['queue_id']==req['queue_id'] and e['timestamp']==req['timestamp'],'enrollment request mismatch')
         self.coordinator.start(b)
@@ -178,8 +203,11 @@ class Runtime:
         finally:
             self.keys.pop(name,None); self.spool.retire_key(name)
     def observe(self,name):
-        b,_=self.binding(name); run=self.authority.root/name
-        if (run/'observed-terminal').exists(): return
+        run=secure_path(self.authority.root/name,True)
+        marker=run/'observed-terminal'
+        if marker.exists() or marker.is_symlink():
+            secure_path(marker); return
+        b,_=self.binding(name)
         record=self.authority.record(b)
         if record['building']: return
         self.keys.pop(name,None); self.spool.retire_key(name)
@@ -191,15 +219,32 @@ class Runtime:
         if current['phase']=='running': current=self.coordinator.finish(b)
         require(current['phase']=='terminal','terminal state unconfirmed')
         durable_file(run/'observed-terminal',encoded(current)); print(f'COMPLETED_STATUS={name}:{current["plan"]["state"]}',flush=True)
+    def retire_completed_spool(self,name):
+        marker=self.authority.root/name/'observed-terminal'
+        if not marker.exists() and not marker.is_symlink(): return
+        row=strict_json(secure_path(marker)); b,_=self.binding(name)
+        require(row['phase']=='terminal' and row['binding']==b.exact(),'terminal archive binding')
+        with self.journal.locked(b) as path:
+            require(row in self.journal.load(path,b),'terminal archive journal mismatch')
+        require(not self.authority.record(b)['building'] and name not in self.keys,'attempt still active')
+        require(self.spool.read(name,'key.b64') is None,'unretired key')
+        self.spool.archive(name)
+        print(f'TERMINAL_SPOOL_ARCHIVED={name}',flush=True)
     def tick(self):
-        for name in self.spool.names():
-            try: self.progress(name)
+        names=self.spool.names()
+        for name in names:
+            try:
+                if (self.authority.root/name/'observed-terminal').exists(): continue
+                self.progress(name)
             except Exception:
                 self.block(name); print(f'DISPATCH_BLOCKED={name}',flush=True)
         for p in sorted(self.authority.root.iterdir()):
             require(RUN.fullmatch(p.name) and not p.is_symlink() and p.is_dir(),'authority inventory')
             try: self.observe(p.name)
             except Exception: print(f'OBSERVATION_BLOCKED={p.name}; no blind POST',flush=True)
+        for name in names:
+            try: self.retire_completed_spool(name)
+            except Exception: print(f'ARCHIVE_BLOCKED={name}',flush=True)
     def close(self):
         for name in list(self.keys): self.block(name)
 
@@ -247,7 +292,7 @@ def token(path):
 def main():
     a=argparse.ArgumentParser(); a.add_argument('--root',type=Path,required=True); a.add_argument('--pin',required=True); args=a.parse_args()
     require(os.getuid()!=0 and sha256(args.pin),'host/pin mismatch')
-    require(args.root==HOST/'runtime-v1','unexpected runtime root')
+    require(args.root==HOST/'runtime-v2','unexpected runtime root')
     manifest=Path(__file__).resolve().parents[2]/'SHA256SUMS'
     require(hashlib.sha256(manifest.read_bytes()).hexdigest()==args.pin,'deployment manifest pin changed')
     stage=secure_path(HOST/'credentials-staging-v1',True)
