@@ -228,3 +228,55 @@ The ordinary local gate remains required for publication of this revision.
 WU1.7D must separately establish trusted status authority and Multibranch
 execution, verify exact source/target binding and distinguish candidate
 failures from operational failures. Do not reopen !12 to test status delivery.
+
+## WU1.7D.1 — External status authority contract (not deployed)
+
+WU1.7C closed in develop at 56f5459d9567d93b90fc35ac7a82606379f39cce;
+MR !11 integrated, !12 closed without merge and main preserved. The manual
+pilot remains disabled. No historical diagnostic receipt grants external
+status authority. The installed pilot is unchanged by this work unit.
+
+`ci/jenkins/status_contract.py` provides a pure policy and fixed-project
+GitLab transport, with synthetic fixtures only. Use context
+`jenkins/inkscroller-mr-gate` and the controller-owned Multibranch MR job.
+An explicit note authored by the owner binds project, IID, source, target
+and tree; the note ID, ref, build number, exact Jenkins job/URL and a separate
+publisher identity must also be bound to the retained attempt. Fetch the
+note by exact MR and note ID; edits/deletion, new commits, stale target,
+forks and drafts fail closed. Candidate source and author are not approval.
+
+Initial state is running; terminal success requires independently observed
+finished Jenkins SUCCESS and the complete controller-verified evidence
+contract. A verified Android failure maps to failed; operational failures,
+timeouts or aborted runs must not be reported as a successful candidate.
+Unclassified terminal non-success maps to canceled. The first operational
+acceptance must prove JUnit failure classification; compile/lint classification
+is not established by these fixtures. No status is merge authority by itself.
+
+The reader reconciles complete bounded status inventories with a
+pipeline-filtered query (the API need not return pipeline_id in each status).
+The first attempt requires no competing pipeline for that source/ref; terminal
+writes bind the exact current external pipeline/job and publisher. No blind
+POST retry; uncertain outcomes require read-only reconciliation. The future
+controller must serialize writes, persist the attempt and prevent replay,
+perform fresh authorization before and after each transition, authenticate
+completed-build records and validate real evidence outside candidate scratch.
+The current module cannot establish those facts from arbitrary JSON and must
+not be exposed as an operational CLI. Explicit retry/reconciliation of existing
+pipelines is pending before general activation.
+
+GitLab statuses are commit-scoped, not target-scoped merge authorizations.
+A target change after a status write requires invalidation/revalidation;
+check the current target again before merge. No automatic merge or required
+pipeline gate until operational acceptance. Controller integration, trusted
+transport of build/evidence identity, and credential custody remain pending.
+Prefer a dedicated InkScroller project service account with minimum supported
+role and bounded token lifetime; verify plan/availability and actual permissions
+before creating or binding anything. Never reuse Music or an owner-wide token
+in candidate execution. No new credential, GitLab settings, native CI runner,
+webhook, pipeline status, Jenkins job or release is created by this unit.
+
+The 26 new fixture tests are included in the local quality gate and the
+future deployed worker, giving 73 Python + 28 Android JVM checks. The current
+installed pilot still runs its reviewed 47 Python checks. Reuse the sealed
+InkScroller dependency cache; no dependency or product source changes.

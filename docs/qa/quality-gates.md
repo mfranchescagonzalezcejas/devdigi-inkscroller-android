@@ -119,3 +119,7 @@ no Jenkins job or GitLab status authority is deployed yet.
 
 The refined pilot runs all 47 Python checks offline before the DEV Gradle tasks.
 Jenkins enablement remains a separate owner acceptance.
+
+WU1.7D.1 adds 26 synthetic status-policy/transport tests and requires their log
+for local evidence reuse. They do not prove live status publication or grant
+merge authority. See [CI](../ci.md).
