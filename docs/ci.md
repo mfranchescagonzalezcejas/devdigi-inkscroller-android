@@ -96,3 +96,55 @@ cache is an incubating Gradle feature.
 
 No physical-device tests, live API validation, release signing
 or publication were performed.
+
+## WU1.7C.3A — Owner-only offline MR pilot (not deployed)
+
+MR !9 integrated at 02d9107d305e86bac89db943f691d72c10b9dbae; the accepted diagnostic tree and source
+branch were preserved. The bounded collector was replayed against the
+archived real R2 APKs, JUnit and lint output without rebuilding.
+
+The pilot is a manual controller-owned Inline Pipeline reference
+(`ordinary-pilot.groovy`), not Multibranch activation. Only an authenticated
+owner with permission to build this exact job may authorize its exact
+MR IID, source SHA, target SHA and source tree. The owner ID is trusted
+controller configuration, never a build parameter. Author identity alone
+is not approval. Require fresh same-project, open non-draft MR metadata;
+reject forks, other authors, protected targets and divergent targets.
+
+The trusted coordinator fetches only the fixed GitLab project and MR head
+plus develop into a fresh bare object store. It compares all identities,
+requires target ancestry, checks the real diff against target and makes a
+bounded bundle. Initial text-only scope is app/src ordinary code/resources
+and Markdown docs/ODD, regular non-executable changed files, <=1000 changed
+lines. Toolchain, wrapper, CI policy, binary assets, links and out-of-scope
+changes require separate review/bootstrap. This is a conservative pilot
+policy, not a permanent limit on product development.
+
+Only offline execution is supported: no candidate-defined orchestration,
+wrapper, seed, backend access, signing or external credentials. The launcher
+retains the previously exercised systemd/Bubblewrap limits. Host config
+(outside SCM) must provide canonical sdk/jdk/gradle/cache/output_root paths,
+existing shared lock paths and cache_manifest_sha256 pinned from the accepted
+cache. No personal cache or Music cache. The runner verifies the inventory
+before and after execution and confirms cleanup before reading scratch.
+Logs are private and capped at 16 MiB. The collector opens only allowed
+regular files using directory FDs and NOFOLLOW, rejects links and unexpected
+entries, limits individual/total sizes (192 MiB total), independently parses
+JUnit/lint and checks APK ZIP structure and CRC with expanded-size bounds.
+A new private artifact directory and manifest are written; scratch is removed
+on success. Failed scratch may require owner cleanup. Disk scratch itself
+has no filesystem quota. This is defense in depth for reviewed candidates,
+not execution authority for arbitrary or hostile MRs.
+
+The coordinator returns DIAGNOSTIC_PASS only; status_authorized and
+merge_authorized are false. The Inline Pipeline re-fetches MR and develop
+metadata before its diagnostic success. Public read API/fetch availability,
+Jenkins ACL, trusted deployment identity, Groovy syntax and actual red/green
+runtime remain to be verified. No GitLab status writer, required check,
+webhook, automatic Multibranch execution or release has been activated.
+
+Local tools/validate now runs 19 contract tests and 8 coordinator tests in
+addition to the 20 existing Python tests and Android JVM suite; hook evidence
+requires both new logs. Synthetic fixtures test actual Git diffs, stale/invalid
+identities, sensitive scope, malformed or linked artifacts, cache integrity,
+lock contention, log bounds and timeout. These tests are not a live CI run.
