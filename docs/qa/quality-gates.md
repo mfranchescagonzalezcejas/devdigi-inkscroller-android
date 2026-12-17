@@ -116,3 +116,6 @@ The local gate additionally executes the 27 synthetic CI contract/coordinator
 tests and Bash syntax checks. The local evidence reuse contract requires both
 new test logs. The owner-only offline MR pilot is documented in [CI](../ci.md);
 no Jenkins job or GitLab status authority is deployed yet.
+
+The refined pilot runs all 47 Python checks offline before the DEV Gradle tasks.
+Jenkins enablement remains a separate owner acceptance.

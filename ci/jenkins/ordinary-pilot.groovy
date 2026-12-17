@@ -22,7 +22,8 @@ pipeline {
                         error('Unexpected controller-selected job or agent')
                     }
                     if (env.INK_CI_ENABLED != 'YES' || !env.INK_CI_TRUSTED_ROOT?.trim() ||
-                        !env.INK_CI_CONFIG?.trim() || !env.INK_CI_REQUEST_ROOT?.trim() || !env.INK_CI_OWNER_ID?.trim()) {
+                        !env.INK_CI_CONFIG?.trim() || !env.INK_CI_REQUEST_ROOT?.trim() || !env.INK_CI_OWNER_ID?.trim() ||
+                        !env.INK_CI_TRUSTED_MANIFEST_SHA256?.trim() || !env.INK_CI_CONFIG_SHA256?.trim()) {
                         error('Pilot disabled or trusted configuration missing')
                     }
                     sh(label: 'Run reviewed candidate without status authority', script: '''#!/usr/bin/bash
@@ -36,6 +37,13 @@ for oid in "$APPROVED_SOURCE" "$APPROVED_TARGET" "$APPROVED_TREE"; do
     [[ "$oid" =~ ^[0-9a-f]{40}$ ]]
 done
 [[ "$INK_CI_TRUSTED_ROOT" == /* && "$INK_CI_CONFIG" == /* && "$INK_CI_REQUEST_ROOT" == /* ]]
+# Pins are controller-owned, not supplied by a candidate or build parameter.
+for oid in "$INK_CI_TRUSTED_MANIFEST_SHA256" "$INK_CI_CONFIG_SHA256"; do
+    [[ "$oid" =~ ^[0-9a-f]{64}$ ]]
+done
+[[ "$(/usr/bin/sha256sum "$INK_CI_TRUSTED_ROOT/SHA256SUMS" | /usr/bin/cut -d ' ' -f 1)" == "$INK_CI_TRUSTED_MANIFEST_SHA256" ]]
+[[ "$(/usr/bin/sha256sum "$INK_CI_CONFIG" | /usr/bin/cut -d ' ' -f 1)" == "$INK_CI_CONFIG_SHA256" ]]
+(cd "$INK_CI_TRUSTED_ROOT"; /usr/bin/sha256sum --check --strict SHA256SUMS >/dev/null)
 RUN=$(mktemp -d "$INK_CI_REQUEST_ROOT/request.XXXXXX")
 python3 -B -E -s - "$RUN/approval.json" <<'PY'
 import json, os, sys

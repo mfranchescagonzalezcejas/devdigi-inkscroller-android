@@ -169,9 +169,11 @@ def execute(approval, metadata, config):
         receipt={'identity':identity.__dict__,'candidate':report,'artifacts':result,'service_exit':rc,
                  'service_cleanup':'PASS','cache_integrity':'PASS','result':'DIAGNOSTIC_PASS',
                  'merge_authorized':False,'status_authorized':False}
-        (run/'receipt.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
         require(shutil.rmtree.avoids_symlink_attacks,'safe scratch removal unavailable')
         shutil.rmtree(work)
+        require(not work.exists() and not work.is_symlink(),'scratch cleanup unconfirmed')
+        receipt['scratch_cleanup']='PASS'
+        (run/'receipt.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n')
         return receipt
 
 

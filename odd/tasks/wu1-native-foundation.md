@@ -1091,3 +1091,28 @@ addition to the 20 existing Python tests and Android JVM suite; hook evidence
 requires both new logs. Synthetic fixtures test actual Git diffs, stale/invalid
 identities, sensitive scope, malformed or linked artifacts, cache integrity,
 lock contention, log bounds and timeout. These tests are not a live CI run.
+
+## WU1.7C.3B — Pilot deployment preparation
+
+MR !10's original candidate passed 28 JVM and 47 Python tests; the
+archived baseline collector replay verified 13 files (15,543,008 bytes).
+The deployment refinement aligns the offline worker with all 47 Python
+checks (the additional logs are included in validator-tests.txt) and
+records its diagnostic receipt only after scratch cleanup. The pipeline
+checks controller-pinned hashes for its trusted deployment manifest and
+host config before candidate preparation. These are owner-managed pins,
+not signatures or protection from a compromised same-UID host.
+
+Deploy only reviewed integrated code into a private, versioned directory
+outside SCM. Install an inline Pilot under DevDigi-InkScroller-CI with
+Jenkins disabled and a second INK_CI_ENABLED=NO interlock. No triggers,
+credentials, statuses or release configuration. Validate the actual inline
+script with Jenkins declarative-linter and read back the stored definition.
+Inspect effective access policy before a separate enablement decision;
+known-user or synthetic ACL probes alone do not prove exclusive access.
+
+The initial cache is the existing accepted InkScroller-only inventory;
+verify it, pin its current manifest and reuse the recorded shared locks.
+Do not reseed or compile in this deployment-preparation step. The ordinary
+local gate still validates the revised source. Actual isolated positive and
+negative MR runs, permission acceptance and remote CI remain pending.
