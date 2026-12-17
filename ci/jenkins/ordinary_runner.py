@@ -187,7 +187,7 @@ def execute(approval, metadata, config):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--approval',type=Path,required=True,help='separately authenticated owner approval, outside SCM')
+    p.add_argument('--approval',type=Path,required=True,help='trusted controller identity input, outside SCM (manual pilot: owner approval)')
     p.add_argument('--metadata',type=Path,required=True,help='fresh same-project GitLab MR metadata from trusted caller')
     p.add_argument('--config',type=Path,required=True,help='owner-managed host configuration, outside SCM')
     a=p.parse_args()

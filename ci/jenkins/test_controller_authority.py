@@ -32,7 +32,7 @@ class ControllerTest(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
         self.root=Path(temp.name)
-        self.b=Binding(Identity(PROJECT,19,OWNER,'a'*40,'b'*40,'c'*40),'feat/19-fixture',90,2,123)
+        self.b=Binding(Identity(PROJECT,19,OWNER,'a'*40,'b'*40,'c'*40),'feat/19-fixture',2,123)
         self.read=FakeReader(self.b)
         self.run=self.root/'MR-19-2'; self.run.mkdir(mode=0o700)
         self.enroll=dict(binding=self.b.exact(),queue_id=23,timestamp=123456,deployment_sha256='e'*64)

@@ -434,3 +434,60 @@ activation, Multibranch, GitLab status writes or credentials in this unit.
 12 additional transport fixtures extend the future worker and local gate to
 150 Python + 28 Android JVM checks. A full local quality gate is required
 before publication; historical build results do not authorize this candidate.
+
+## WU1.7D.3 — Automatic ordinary CI, human merge review (candidate, not deployed)
+
+MR !17 integrated at `6c678060c9b8f4e8e7294c353c754c221e6f04e6`;
+source `25b018e2969e77900480fe7b8efae3fa48b4066e`, tree
+`c2940533d9a7f184c40102a2cab2611b2fb084e1`, branch and main preserved.
+D.2E passed 150 Python + 28 JVM, offline lint and debug assembly, plus
+synthetic transport probes. No operational CI authority was activated.
+
+Owner decision supersedes the earlier special-note model for future ordinary
+CI: eligible MR open/update events should schedule checks automatically.
+No manually typed hashes, approval comment or GitLab Approve prerequisite
+for running tests or reporting their outcome. `bind_discovered()` derives
+identity from fresh trusted MR/branch observations and fetched Git objects,
+checks exact selected job/build/URL/agent and existing diff scope. Initially
+only owner-authored, same-project, open non-draft MRs targeting develop with
+an up-to-date supported source tree are eligible. Forks, unknown authors,
+sensitive paths, unsupported topology and stale observations fail closed.
+The real dispatcher must enforce source-branch ownership/write policy and
+trusted fetch/ACL/isolation before enabling automatic execution. The old
+manual diagnostic pilot remains disabled and unchanged.
+
+The status reader no longer fetches owner notes. Binding schema 2 removes
+note_id and binds exact source/target/tree, MR, build and separate publisher.
+Enrollment still pins actual queue ID, timestamp and deployment. Journal
+schema 2 refuses legacy journals without automatic migration or adoption;
+retain them for explicit reconciliation. New attempts need increasing build
+numbers and explicit controller retry decisions, never blind POST retries.
+Fresh eligibility is checked before and after each transition. Candidate
+code cannot select its own runtime, publish statuses or authorize merge.
+
+The non-operational Attempt reference creates exclusive enrollment, plans
+running without POST, generates a unique 32-byte key for one trusted bridge,
+checks eligibility and enrollment again, then calls the existing intake.
+No key is persisted here; dropping Python references is not zeroization.
+Interrupted attempts remain blocked. Completed proof maps to success,
+verified JVM failure to failed, and unclassified failure/abort to canceled.
+Existing Coordinator is exercised only with synthetic readers/publisher.
+Actual trusted delivery, RPC deadlines, resource caps, staging immutability,
+key retirement and full 200 MiB live intake remain unverified.
+
+Merge review is independent: use GitLab Approve, required approvals when
+supported by the actual plan, pipeline success and protected branches.
+If the tier has only optional approval, owner review is a procedure, not
+an enforced approval rule; do not claim a native hard gate. A new source
+must be retested; a changed target needs fresh validation and prevention
+of stale-green merge, not automatic inheritance of an old commit status.
+Current ancestry policy requires rebase for divergent targets. Verify
+GitLab external status visibility/merge enforcement before enabling any
+required check. No automatic merge or release authorization is introduced.
+
+`multibranch-plan.json` describes desired automatic events and disabled
+current configuration, not Jenkins XML. No job creation, indexing, webhook,
+credential binding, status publication, GitLab settings or PROD mutation.
+176 Python + 28 JVM are the planned local/future-worker inventory: 24 new
+orchestration fixtures and two additional contract/coordinator regressions.
+Full local quality gate and real red/green/canceled acceptance remain pending.

@@ -33,7 +33,6 @@ def positive(x):
 class Binding:
     identity: Identity
     ref: str
-    note_id: int
     build_number: int
     publisher_id: int
 
@@ -42,7 +41,7 @@ class Binding:
                 Identity.parse(self.identity.__dict__) == self.identity and
                 self.identity.owner == OWNER, 'identity/owner')
         require(isinstance(self.ref, str) and BRANCH.fullmatch(self.ref), 'source ref')
-        require(all(positive(x) for x in (self.note_id, self.build_number, self.publisher_id))
+        require(all(positive(x) for x in (self.build_number, self.publisher_id))
                 and self.publisher_id != OWNER, 'separate publisher identity required')
 
     @property
@@ -53,27 +52,16 @@ class Binding:
     def url(self):
         return f'{BUILD_ROOT}MR-{self.identity.iid}/{self.build_number}/'
 
-    @property
-    def approval(self):
-        i = self.identity
-        return (f'INKSCROLLER-CI-APPROVE v1\nproject={i.project}\niid={i.iid}\n'
-                f'source={i.source}\ntarget={i.target}\ntree={i.tree}')
-
     def exact(self):
-        return dict(identity=self.identity.__dict__, ref=self.ref, note_id=self.note_id,
+        return dict(schema=2, identity=self.identity.__dict__, ref=self.ref,
                     build_number=self.build_number, job=self.job, build_url=self.url,
                     publisher_id=self.publisher_id)
 
 
-def authorize(b, mr, source_tip, target_tip, note, user, *, pipeline_id=None):
-    """All inputs must come from fresh authenticated reads, not candidate files."""
+def authorize(b, mr, source_tip, target_tip, user, *, pipeline_id=None):
+    """Execution eligibility only; no MR approval gate. Use fresh trusted reads."""
     require(validate_metadata(b.identity, mr) == b.ref, 'MR ref changed')
     require(source_tip == b.identity.source and target_tip == b.identity.target, 'branch moved')
-    require(isinstance(note, dict) and note.get('id') == b.note_id and
-            note.get('system') is False and note.get('body') == b.approval and
-            isinstance(note.get('author'), dict) and note['author'].get('id') == OWNER and
-            note.get('noteable_type') == 'MergeRequest' and
-            note.get('noteable_iid') == b.identity.iid, 'owner approval missing or changed')
     require(isinstance(user, dict) and type(user.get('id')) is int and user['id'] == b.publisher_id, 'publisher changed')
     if pipeline_id is not None:
         head = mr.get('head_pipeline')
@@ -277,13 +265,12 @@ class StatusReader:
     def snapshot(self, b):
         root = f'/projects/{PROJECT}'
         mr = self._get(f'{root}/merge_requests/{b.identity.iid}')
-        note = self._get(f'{root}/merge_requests/{b.identity.iid}/notes/{b.note_id}')
         source = self._get(f'{root}/repository/branches/{urllib.parse.quote(b.ref,safe="")}')
         target = self._get(f'{root}/repository/branches/develop')
         for branch, name in ((source,b.ref),(target,'develop')):
             require(isinstance(branch, dict) and branch.get('name') == name and
                     isinstance(branch.get('commit'),dict), 'branch metadata')
-        return dict(mr=mr, note=note, source_tip=source['commit'].get('id'), target_tip=target['commit'].get('id'))
+        return dict(mr=mr, source_tip=source['commit'].get('id'), target_tip=target['commit'].get('id'))
 
     def status_inventory(self, b):
         root = f'/projects/{PROJECT}'

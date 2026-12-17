@@ -16,7 +16,8 @@ class Server:
     def __init__(self):
         self.jobs,self.pipes,self.calls = [],[],[]
         self.fail = None
-        self.revoked = False
+        self.closed = False
+        self.approved = False
         self.target = None
         self.extra = False
         self.author = 123
@@ -24,13 +25,12 @@ class Server:
     def snapshot(self,b):
         i = b.identity
         mr = dict(project_id=PROJECT,source_project_id=PROJECT,target_project_id=PROJECT,
-                  iid=i.iid,state='opened',draft=False,author={'id':OWNER},target_branch='develop',
+                  iid=i.iid,state='closed' if self.closed else 'opened',draft=False,author={'id':OWNER},target_branch='develop',
+                  approved=self.approved,
                   source_branch=b.ref,sha=i.source,
                   diff_refs=dict(head_sha=i.source,base_sha=i.target,start_sha=i.target))
         if self.pipes: mr['head_pipeline'] = self.pipes[0].copy()
-        note = dict(id=b.note_id,system=False,body='revoked' if self.revoked else b.approval,
-                    author={'id':OWNER},noteable_type='MergeRequest',noteable_iid=i.iid)
-        return dict(mr=mr,note=note,source_tip=i.source,target_tip=self.target or i.target)
+        return dict(mr=mr,source_tip=i.source,target_tip=self.target or i.target)
 
     def current_user(self): return {'id':self.author}
 
@@ -54,7 +54,7 @@ class Server:
             job['status'] = state
         self.pipes[0]['status'] = state
         if self.fail == 'after': raise Rejected('synthetic uncertain POST')
-        if self.fail == 'revoke': self.revoked = True
+        if self.fail == 'close': self.closed = True
         if self.fail == 'wrong-response': return {'id':999}
         return job.copy()
 
@@ -84,7 +84,7 @@ class CoordinatorTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name); self.journal = Journal(self.root)
-        self.b = Binding(Identity(PROJECT,19,OWNER,'a'*40,'b'*40,'c'*40),'feat/19-fixture',90,2,123)
+        self.b = Binding(Identity(PROJECT,19,OWNER,'a'*40,'b'*40,'c'*40),'feat/19-fixture',2,123)
         self.s = Server(); self.a = Authority()
         self.c = Coordinator(self.journal,self.s,self.s,self.a)
 
@@ -153,8 +153,8 @@ class CoordinatorTest(unittest.TestCase):
         with self.assertRaises(Rejected): self.restart().finish(self.b)
         self.assertEqual(len(self.s.calls),2)
 
-    def test_revocation_after_post(self):
-        self.s.fail='revoke'
+    def test_mr_closed_after_post(self):
+        self.s.fail='close'
         with self.assertRaises(Rejected): self.c.start(self.b)
         with self.assertRaises(Rejected): self.restart().recover(self.b)
         self.assertEqual(self.rows()[-1]['phase'],'start_intent')
@@ -179,7 +179,7 @@ class CoordinatorTest(unittest.TestCase):
 
     def test_retry_explicit_fresh(self):
         old = self.complete('FAILURE','failure')
-        b2 = replace(self.b,note_id=91,build_number=3)
+        b2 = replace(self.b,build_number=3)
         self.a.result=None
         with self.assertRaises(Rejected): self.c.start(b2)
         current=self.c.start(b2,retry=True)
@@ -192,20 +192,20 @@ class CoordinatorTest(unittest.TestCase):
         with self.assertRaises(Rejected): self.c.recover(self.b)
         self.assertEqual(len(self.s.calls),4)
 
-    def test_retry_note_or_build_replay(self):
+    def test_retry_build_replay(self):
         self.complete(); self.a.result=None
-        for b in (replace(self.b,build_number=3),replace(self.b,note_id=91)):
+        for b in (self.b,replace(self.b,build_number=1)):
             with self.assertRaises(Rejected): self.c.start(b,retry=True)
         self.assertEqual(len(self.s.calls),2)
 
     def test_retry_pending(self):
         self.c.start(self.b)
-        with self.assertRaises(Rejected): self.c.start(replace(self.b,note_id=91,build_number=3),retry=True)
+        with self.assertRaises(Rejected): self.c.start(replace(self.b,build_number=3),retry=True)
         self.assertEqual(len(self.s.calls),1)
 
     def test_retry_landed_uncertain(self):
         self.complete(); self.a.result=None; self.s.fail='after'
-        b=replace(self.b,note_id=91,build_number=3)
+        b=replace(self.b,build_number=3)
         with self.assertRaises(Rejected): self.c.start(b,retry=True)
         self.s.fail=None
         self.assertEqual(self.restart().recover(b)['phase'],'running')
@@ -213,7 +213,7 @@ class CoordinatorTest(unittest.TestCase):
 
     def test_retry_prior_changed(self):
         self.complete(); self.a.result=None; self.s.jobs[0]['status']='failed'
-        with self.assertRaises(Rejected): self.c.start(replace(self.b,note_id=91,build_number=3),retry=True)
+        with self.assertRaises(Rejected): self.c.start(replace(self.b,build_number=3),retry=True)
         self.assertEqual(len(self.s.calls),2)
 
     def test_unknown_job(self):
@@ -247,14 +247,22 @@ class CoordinatorTest(unittest.TestCase):
             path.chmod(0o600); path.write_text('{"schema":1,"schema":1,"attempts":[]}')
             with self.assertRaises(Rejected): self.journal.load(path,self.b)
 
+    def test_legacy_journal_not_adopted(self):
+        self.c.start(self.b)
+        with self.journal.locked(self.b) as path:
+            data=json.loads(path.read_text()); data['schema']=1
+            path.write_text(json.dumps(data))
+            with self.assertRaises(Rejected): self.journal.load(path,self.b)
+        self.assertEqual(len(self.s.calls),1)
+
     def test_journal_symlink(self):
         with self.journal.locked(self.b) as path: path.symlink_to(self.root/'missing')
         with self.assertRaises(Rejected): self.c.start(self.b)
         self.assertFalse(self.s.calls)
 
-    def test_retry_new_target_fresh_approval(self):
+    def test_retry_new_target_fresh_eligibility(self):
         self.complete(); self.a.result=None
-        b=replace(self.b,note_id=91,build_number=3,identity=replace(self.b.identity,target='d'*40))
+        b=replace(self.b,build_number=3,identity=replace(self.b.identity,target='d'*40))
         self.assertEqual(self.c.start(b,retry=True)['phase'],'running')
         self.a.result='SUCCESS'
         self.assertEqual(self.c.finish(b)['plan']['state'],'success')
@@ -286,7 +294,7 @@ class CoordinatorTest(unittest.TestCase):
         self.assertEqual(len(self.s.calls),1)
 
     def test_running_retry_transport(self):
-        b=replace(self.b,note_id=91,build_number=3)
+        b=replace(self.b,build_number=3)
         fake=FakeOpener(dict(id=9,pipeline_id=7,sha=b.identity.source,ref=b.ref,name=CONTEXT,
                              status='running',target_url=b.url,allow_failure=False,author={'id':123}))
         from status_contract import fields
