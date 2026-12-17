@@ -1257,3 +1257,40 @@ The future worker and local gate include the 29 new tests (102 Python plus
 28 JVM total at this checkpoint). The existing installed pilot is untouched.
 WU1.7F remains planned after D/E under INK-275; its roadmap patch is separate
 and no formatting, history scanning or hook hardening is implemented here.
+
+## WU1.7D.2B — Controller observation and evidence replay (not deployed)
+
+MR !14 integrated at `2b34374fe3ac7c034e586a66170ee6e64bd11139`; source/tree and branch preserved.
+D.2A local validation: 28 JVM + 102 Python, with 29 coordinator fixtures.
+
+The future runner retains a bounded JVM-failure receipt only after an actual
+nonzero service exit and verified service cleanup, input and cache integrity.
+Require Gradle's failed JVM task and build failure, exact bounded JUnit XML
+inventory with consistent counts, at least one failure/error and no skipped
+cases. Read no symlink, hardlink or special file; ignore Gradle binary report
+directory without traversal. Preserve failed scratch privately. Failure to
+classify remains operational; no false success or automatic retry.
+
+The retained positive artifact collector replays the manifest, JUnit, lint
+and APK ZIP checks, and checks Gitleaks, expected Python suites and ordinary
+Gradle tasks. The failure verifier replays the failure manifest and XML.
+Historical positive/negative pilot artifacts were replayed locally without
+rebuilding; historical results never authorize status publication.
+
+`controller_authority.py` provides a fixed-URL authenticated read-only Jenkins
+adapter and exact enrollment (MR binding, queue ID, timestamp and deployment
+pin). Its private controller root is NOT the agent scratch or checkout. Require
+trusted enrollment before execution, then authenticated intake of the sealed
+runner evidence, receipt hash and manifest hash; verify actual completed build
+and re-read after independent evidence validation. Success without complete
+proof is blocked. Only JUnit candidate failure is classified by this unit;
+compile/lint failures remain unclassified. Read tokens are injected by trusted
+orchestration only; no token provision or binding in this candidate.
+
+The reader and replay logic do not establish provenance of arbitrary JSON.
+Actual enrollment creation, authenticated bounded transport/intake, controller
+execution, live API readback, lifecycle reconciliation and status publication
+remain pending. No CLI, credentials, deployment, Jenkins or GitLab settings
+changes. Existing manual pilot is untouched. No historical receipt is promoted.
+18 synthetic controller tests extend the local gate and future worker: 120
+Python + 28 JVM. Keep 900-second reuse and WU1.7F planned after D/E.

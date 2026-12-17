@@ -128,3 +128,7 @@ WU1.7D.2A adds 29 synthetic status-coordinator tests and their evidence log.
 The controller journal and injected authority interfaces do not grant live
 status permission; see [CI](../ci.md). Existing local evidence reuse stays
 at 900 seconds. WU1.7F remains planned after D/E, not implemented.
+
+WU1.7D.2B adds 18 controller observation/evidence replay tests. Local receipts
+remain non-authoritative; the future independent CI requires trusted intake.
+See [CI](../ci.md). No change to the 900-second reuse or WU1.7F plan.

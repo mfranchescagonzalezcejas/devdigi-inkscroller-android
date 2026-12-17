@@ -204,7 +204,7 @@ def read_at(rootfd, relative, limit):
         os.close(fd)
 
 
-def verify_junit(files, minimum=28):
+def verify_junit(files, minimum=28, *, expect_failure=False):
     counts = dict(tests=0, failures=0, errors=0, skipped=0)
     identities = set()
     for p in sorted(files.glob('TEST-*.xml')):
@@ -221,7 +221,9 @@ def verify_junit(files, minimum=28):
         for name, count in suite.items():
             require(root.get(name) == str(count), 'JUnit inconsistent totals')
             counts[name] += count
-    require(counts['tests'] >= minimum and not any(counts[k] for k in ('failures','errors','skipped')), 'JUnit gate failed')
+    failed = counts['failures'] + counts['errors']
+    require(counts['tests'] >= minimum and counts['skipped'] == 0 and
+            (failed > 0 if expect_failure else failed == 0), 'JUnit gate failed')
     return counts
 
 
@@ -236,20 +238,21 @@ def verify_apk(path):
         require(z.testzip() is None, 'APK CRC')
 
 
-def collect(source, destination):
+def collect(source, destination, *, retained=False):
     """Call ONLY after independently confirmed service cleanup. No trust in scratch paths.
     This validates bounded evidence structure, not the honesty of candidate-controlled tests.
     """
     source, destination = Path(source), Path(destination)
     # Parent is a caller-created private scratch root; source is its evidence child.
-    require(source.name in ('evidence', 'offline-evidence'), 'expected evidence directory')
+    require(source.name in (('artifacts',) if retained else ('evidence', 'offline-evidence')), 'expected evidence directory')
     parent = os.open(source.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         root = os.open(source.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
     finally:
         os.close(parent)
     try:
-        require(set(os.listdir(root)) == {p.split('/')[0] for p in FILES} | {'junit'}, 'unexpected evidence root entries')
+        require(set(os.listdir(root)) == {p.split('/')[0] for p in FILES} | {'junit'} |
+                ({'SHA256SUMS'} if retained else set()), 'unexpected evidence root entries')
         for sub in ('apk', 'lint'):
             fd = os.open(sub, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=root)
             try:
@@ -274,6 +277,9 @@ def collect(source, destination):
                 f.write(data)
             target.chmod(0o600)
             manifest[relative] = hashlib.sha256(data).hexdigest()
+        if retained:
+            expected_manifest = ''.join(f'{v}  {k}\n' for k,v in sorted(manifest.items())).encode()
+            require(read_at(root,'SHA256SUMS',MIB)==expected_manifest,'retained manifest changed')
     finally:
         os.close(root)
     counts = verify_junit(destination/'junit')
