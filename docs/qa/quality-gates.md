@@ -123,3 +123,8 @@ Jenkins enablement remains a separate owner acceptance.
 WU1.7D.1 adds 26 synthetic status-policy/transport tests and requires their log
 for local evidence reuse. They do not prove live status publication or grant
 merge authority. See [CI](../ci.md).
+
+WU1.7D.2A adds 29 synthetic status-coordinator tests and their evidence log.
+The controller journal and injected authority interfaces do not grant live
+status permission; see [CI](../ci.md). Existing local evidence reuse stays
+at 900 seconds. WU1.7F remains planned after D/E, not implemented.

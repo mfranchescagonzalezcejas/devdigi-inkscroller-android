@@ -82,6 +82,7 @@ python3 -B tools/test_quality_report.py 2>&1 | tee "$RUN/validator-tests.txt"
 python3 -B ci/jenkins/test_mr_contract.py 2>&1 | tee "$RUN/mr-contract-tests.txt"
 python3 -B ci/jenkins/test_ordinary_runner.py 2>&1 | tee "$RUN/ordinary-runner-tests.txt"
 python3 -B ci/jenkins/test_status_contract.py 2>&1 | tee "$RUN/status-contract-tests.txt"
+python3 -B ci/jenkins/test_status_coordinator.py 2>&1 | tee "$RUN/status-coordinator-tests.txt"
 bash -n ci/jenkins/ordinary-launcher.sh
 bash -n ci/jenkins/ordinary-worker.sh
 
