@@ -15,7 +15,7 @@ CONVENTIONAL = re.compile(r'^(feat|fix|chore|refactor|docs|hotfix|test|style|per
 REQUIRED = {
     'result.txt', 'context-before.txt', 'context-after.txt', 'gitleaks.txt',
     'gradle.txt', 'jvm-summary.txt', 'validator-tests.txt', 'hook-tests.txt',
-    'mr-contract-tests.txt', 'ordinary-runner-tests.txt',
+    'mr-contract-tests.txt', 'ordinary-runner-tests.txt', 'status-contract-tests.txt',
     'build-candidates/app-dev-debug.apk',
     'build-candidates/app-dev-debug-androidTest.apk',
 }
