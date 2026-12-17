@@ -8,7 +8,7 @@ import unittest
 
 from evidence_intake import export_evidence
 from evidence_transport import stage_payload
-from live_runtime import DockerSpool, Runtime, request_identity, name_for, match_scheduled, MIN_FREE
+from live_runtime import DockerSpool, Runtime, request_identity, name_for, match_selected, MIN_FREE
 from live_agent import dispatch as agent_dispatch, run as agent_run
 from evidence_intake import durable_file
 from mr_contract import Rejected
@@ -40,7 +40,7 @@ class RuntimeTest(unittest.TestCase):
         self.root=self.f.root/'live'; self.root.mkdir(mode=0o700)
         for name in ('authority','journal','claims'): (self.root/name).mkdir(mode=0o700)
         self.request=dict(iid=self.b.identity.iid,build=self.b.build_number,job=self.b.job,url=self.b.url,
-                          queue_id=self.f.read.data['queueId'],timestamp=self.f.read.data['timestamp'],agent='victus-android',scheduled_source=self.b.identity.source,scheduled_target=self.b.identity.target)
+                          queue_id=self.f.read.data['queueId'],timestamp=self.f.read.data['timestamp'],agent='victus-android',selected_source=self.b.identity.source,selected_target=self.b.identity.target)
         self.spool.write(self.name,'request.json',encoded(self.request))
         self.runtime=Runtime(self.root,self.spool,self.s,self.s,self.s,self.f.read,self.f.pin,select=self.select)
     def select(self,reader,discovery,build_reader,name,request,root):
@@ -80,15 +80,15 @@ class RuntimeTest(unittest.TestCase):
         self.assertEqual(len(self.s.calls),1)
     def test_bad_request(self):
         with self.assertRaises(Rejected): request_identity(self.name,self.request|{'agent':'other'})
-    def test_scheduled_source_changed(self):
-        with self.assertRaises(Rejected): match_scheduled(self.request,'f'*40,self.b.identity.target)
-    def test_scheduled_target_changed(self):
-        with self.assertRaises(Rejected): match_scheduled(self.request,self.b.identity.source,'f'*40)
-    def test_missing_scheduled_revision(self):
-        data=dict(self.request); del data['scheduled_source']
+    def test_selected_source_changed(self):
+        with self.assertRaises(Rejected): match_selected(self.request,'f'*40,self.b.identity.target)
+    def test_selected_target_changed(self):
+        with self.assertRaises(Rejected): match_selected(self.request,self.b.identity.source,'f'*40)
+    def test_missing_selected_revision(self):
+        data=dict(self.request); del data['selected_source']
         with self.assertRaises(Rejected): request_identity(self.name,data)
     def test_selected_identity_differs(self):
-        self.spool.data[self.name,'request.json']=encoded(self.request|{'scheduled_source':'f'*40})
+        self.spool.data[self.name,'request.json']=encoded(self.request|{'selected_source':'f'*40})
         self.runtime.select=lambda *args: (self.b,self.s.snapshot(self.b)['mr'])
         with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
         self.assertEqual(self.s.calls,[])

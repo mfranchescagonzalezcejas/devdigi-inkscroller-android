@@ -11,13 +11,17 @@ re-run or migrate them automatically. No release, signing or PROD authority.
 
 ## Candidate controls
 
-The v2 request must contain the immutable SCMRevisionAction for the actual
-build and source ID, with MR HEAD/source and target hashes. Fresh GitLab refs
-and fetched objects must match before enrollment or status publication. No
-fallback to the latest MR revision if the scheduled revision is unavailable.
-Check the installed plugin and recorded build actions before deployment;
-if Inline Pipeline supplies no build-specific revision, implement a trusted
-queue-time snapshot adapter instead of enabling a nonfunctional gate.
+Inline Pipeline does not supply a per-run SCMRevisionAction. Branch indexing
+is a wake-up signal, not a queue-time revision contract. On the first
+trusted build entry, fetch the exact origin MR HEAD and develop target from
+the configured trusted SCMSource, add and save SCMRevisionAction on that run,
+and publish the selected hashes in its private request. Reject replay/manual
+causes and unexpected preexisting revision actions. No candidate checkout,
+no mutable per-job revision fallback. The host independently verifies the
+selected hashes against current GitLab refs, fetched objects and the final
+observer. If another commit arrives before selection, this attempt can select
+the newer commit; no status may be attributed to an untested commit. Queue-time
+immutability is not claimed. A real v2 acceptance remains required.
 Current semi-linear GitLab policy requires rebase after a divergent target
 change. The live stale-target test was not performed; do not mark it PASS.
 

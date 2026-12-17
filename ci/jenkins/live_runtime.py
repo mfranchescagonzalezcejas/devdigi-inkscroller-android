@@ -54,18 +54,18 @@ def secure_path(path, directory=False):
 
 def request_identity(name, data):
     m=RUN.fullmatch(name)
-    require(m is not None and isinstance(data,dict) and set(data)=={'iid','build','job','url','queue_id','timestamp','agent','scheduled_source','scheduled_target'},'request schema')
+    require(m is not None and isinstance(data,dict) and set(data)=={'iid','build','job','url','queue_id','timestamp','agent','selected_source','selected_target'},'request schema')
     iid,build=map(int,m.groups())
     require(type(data['iid']) is int and data['iid']==iid and type(data['build']) is int and data['build']==build
             and data['job']==f'{JOB_ROOT}/MR-{iid}' and data['url']==f'{BUILD_ROOT}MR-{iid}/{build}/'
             and data['agent']=='victus-android' and positive(data['queue_id']) and positive(data['timestamp']),'request identity')
     require(all(isinstance(data[k],str) and re.fullmatch('[a-f0-9]{40}',data[k]) and data[k]!='0'*40
-                for k in ('scheduled_source','scheduled_target')) and data['scheduled_source']!=data['scheduled_target'],'scheduled revision identity')
+                for k in ('selected_source','selected_target')) and data['selected_source']!=data['selected_target'],'build-start revision identity')
     return RuntimeSelection(data['job'],build,data['agent'],data['url'])
 
 
-def match_scheduled(request, source, target):
-    require(request['scheduled_source']==source and request['scheduled_target']==target,'scheduled SCM revision is stale')
+def match_selected(request, source, target):
+    require(request['selected_source']==source and request['selected_target']==target,'build-start SCM revision is stale')
 
 
 def trusted_build(reader,b,request):
@@ -83,7 +83,7 @@ def discover(reader, discovery, build_reader, name, request, root):
             and mr.get('target_project_id')==PROJECT and mr.get('target_branch')=='develop','MR ineligible')
     source=discovery._get(f'{project}/repository/branches/'+urllib.parse.quote(mr['source_branch'],safe=''))['commit']['id']
     target=discovery._get(f'{project}/repository/branches/develop')['commit']['id']
-    match_scheduled(request,source,target)
+    match_selected(request,source,target)
     require(mr.get('source_branch') not in ('test/275-wu17e-real-acceptance','test/275-wu17e-real-acceptance-r1','test/275-ci-status-api-probe-r1'),'historical acceptance branch')
     with tempfile.TemporaryDirectory(prefix='discover-',dir=root) as tmp:
         git(tmp,'init','--bare','--initial-branch=target')
@@ -154,7 +154,7 @@ class Runtime:
         claim.mkdir(mode=0o700); sync_directory(self.claims)
         b,mr=self.select(self.reader,self.discovery,self.authority.reader,name,req,self.root)
         require(name_for(b)==name,'selected build mismatch')
-        match_scheduled(req,b.identity.source,b.identity.target)
+        match_selected(req,b.identity.source,b.identity.target)
         e=enroll(self.authority.root,b,self.authority.reader,self.authority.deployment)
         require(e['queue_id']==req['queue_id'] and e['timestamp']==req['timestamp'],'enrollment request mismatch')
         self.coordinator.start(b)

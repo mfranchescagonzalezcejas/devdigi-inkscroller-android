@@ -66,16 +66,40 @@ String register(String nodeName,String changeId,String branchName,String buildUr
     String job="DevDigi-InkScroller-CI/GitLab-Multibranch/MR-${changeId}"
     String url="https://jenkins.devdigi.dev/job/DevDigi-InkScroller-CI/job/GitLab-Multibranch/job/MR-${changeId}/${n}/"
     assert r.getParent().getFullName()==job && buildUrl==url && r.isBuilding() && r.getQueueId()>0
-    def actions=r.getActions(SCMRevisionAction).findAll{it.getSourceId()=='inkscroller-d4e-source'}
-    assert actions.size()==1 && actions[0].getRevision() instanceof MergeRequestSCMRevision : 'Missing exact scheduled SCM revision; no dispatch'
-    def revision=actions[0].getRevision(); def head=revision.getHead()
+    // Indexing is a wake-up signal, not an immutable revision of this run.
+    assert r.getCauses().size()==1 && r.getCauses()[0] instanceof jenkins.branch.BranchIndexingCause
+    def jobObject=r.getParent(); def folder=jobObject.getParent()
+    assert folder.getFullName()=='DevDigi-InkScroller-CI/GitLab-Multibranch' && !folder.isDisabled()
+    def branch=jobObject.getProperty(org.jenkinsci.plugins.workflow.multibranch.BranchJobProperty.class).getBranch()
+    assert branch.getSourceId()=='inkscroller-d4e-source' && branch.getHead().getName()==branchName
+    def scmSource=folder.getSCMSource(branch.getSourceId())
+    assert scmSource!=null && scmSource.getProjectId()==90401187L && scmSource.getCredentialsId()=='inkscroller-d4e-discovery'
+    assert r.getActions(SCMRevisionAction).isEmpty() : 'Unexpected existing revision action; no dispatch'
+    def revision=bounded(45) {
+        def originalAuth=Jenkins.getAuthentication2()
+        def context=hudson.security.ACL.as2(hudson.security.ACL.SYSTEM2)
+        def selectedRevision
+        try {
+            assert Jenkins.getAuthentication2()==hudson.security.ACL.SYSTEM2
+            selectedRevision=scmSource.fetch(branch.getHead(),hudson.model.TaskListener.NULL)
+        } finally {
+            context.close()
+        }
+        assert Jenkins.getAuthentication2()==originalAuth
+        return selectedRevision
+    }
+    assert revision instanceof MergeRequestSCMRevision : 'Exact build-start SCM revision unavailable; no dispatch'
+    def head=revision.getHead(); assert head.getId()==changeId
     assert head.getName()==branchName && head.getTarget().getName()=='develop' && head.getOrigin() instanceof SCMHeadOrigin.Default && head.getCheckoutStrategy()==ChangeRequestCheckoutStrategy.HEAD
     String source=revision.getHeadHash(); String target=revision.getBaseHash()
     assert source==~ /[0-9a-f]{40}/ && target==~ /[0-9a-f]{40}/ && source!=target
+    r.addAction(new SCMRevisionAction(scmSource,revision)); r.save()
+    def saved=r.getActions(SCMRevisionAction)
+    assert saved.size()==1 && saved[0].getSourceId()==scmSource.getId() && saved[0].getRevision().getHeadHash()==source && saved[0].getRevision().getBaseHash()==target
     String name="MR-${changeId}-${n}"
     assert !Files.exists(control(name).parent.resolveSibling('inkscroller-runtime-v2-archive').resolve(name),LinkOption.NOFOLLOW_LINKS)
     Path p=control(name); Files.createDirectory(p,PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString('rwx------')))
-    publish(p,'request.json',JsonOutput.toJson([iid:Integer.parseInt(changeId),build:n,job:job,url:url,queue_id:r.getQueueId(),timestamp:r.getTimeInMillis(),agent:nodeName,scheduled_source:source,scheduled_target:target])+'\n')
+    publish(p,'request.json',JsonOutput.toJson([iid:Integer.parseInt(changeId),build:n,job:job,url:url,queue_id:r.getQueueId(),timestamp:r.getTimeInMillis(),agent:nodeName,selected_source:source,selected_target:target])+'\n')
     return name
 }
 
