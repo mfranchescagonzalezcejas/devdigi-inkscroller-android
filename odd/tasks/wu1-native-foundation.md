@@ -1128,3 +1128,38 @@ no permissions were changed. C.3C uses this documentation-only MR as the
 reviewed pilot candidate. Expected negative identity rejection and positive
 isolated validation must be observed before acceptance; no result is assumed.
 Notion and repository documentation remain synchronized by native-client scope.
+
+## WU1.7C — Manual pilot closeout (2026-12-17)
+
+The deployed trusted runner is based on integrated commit
+`a729386294918c229ebe857ddb237d1160520fd0`. All three owner-authorized
+manual acceptance cases passed their expected outcome.
+
+| Pilot build | Candidate | Jenkins result | Observed duration | Acceptance |
+| --- | --- | --- | --- | --- |
+| #1 | MR !11, intentionally wrong source SHA | FAILURE | 20.2 s | Identity rejected before compilation |
+| #2 | MR !11, exact reviewed source | SUCCESS | 168.1 s | Offline Android validation, private artifacts and cleanup |
+| #3 | MR !12, isolated failing JUnit fixture | FAILURE | 213.8 s | Actual JVM task failure, verified in JUnit XML |
+
+Positive source: `2a6b996050e4928a1e1f7e439382f7560941babe`.
+Positive tree: `ebb5c995121fa6071256e9c0552fd1dc72de3011`.
+Negative fixture source: `f78a14ff195a3c651d1813dc4eb28180d59cf550`.
+Negative fixture tree: `260853cba8c08c453678cec091a5ef166fe72db5`.
+MR !12 was closed without merge; its branch is retained for traceability
+and must never be merged. Its one-time pre-push exception was explicitly
+owner-authorized for the synthetic negative control; normal hooks remain.
+The failed task was `:app:testDevDebugUnitTest`; the report identified
+`CiFailureFixtureTest.intentionalFailure` with the expected assertion marker.
+
+The first activation attempt stopped between armed and enabled readback;
+its exact cause was not established. R1 recovered without duplicate builds.
+After acceptance the job was restored disabled with INK_CI_ENABLED=NO.
+No external status publication, automated discovery, required check, merge
+or release authority is granted by the diagnostic receipts.
+
+This closeout records historical evidence against the exact earlier candidate
+and does not transfer its Jenkins success to this documentation revision.
+The ordinary local gate remains required for publication of this revision.
+WU1.7D must separately establish trusted status authority and Multibranch
+execution, verify exact source/target binding and distinguish candidate
+failures from operational failures. Do not reopen !12 to test status delivery.
