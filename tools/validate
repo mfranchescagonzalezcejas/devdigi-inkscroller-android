@@ -84,6 +84,7 @@ python3 -B ci/jenkins/test_ordinary_runner.py 2>&1 | tee "$RUN/ordinary-runner-t
 python3 -B ci/jenkins/test_status_contract.py 2>&1 | tee "$RUN/status-contract-tests.txt"
 python3 -B ci/jenkins/test_status_coordinator.py 2>&1 | tee "$RUN/status-coordinator-tests.txt"
 python3 -B ci/jenkins/test_controller_authority.py 2>&1 | tee "$RUN/controller-authority-tests.txt"
+python3 -B ci/jenkins/test_evidence_intake.py 2>&1 | tee "$RUN/evidence-intake-tests.txt"
 bash -n ci/jenkins/ordinary-launcher.sh
 bash -n ci/jenkins/ordinary-worker.sh
 

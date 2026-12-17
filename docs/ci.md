@@ -359,3 +359,46 @@ remain pending. No CLI, credentials, deployment, Jenkins or GitLab settings
 changes. Existing manual pilot is untouched. No historical receipt is promoted.
 18 synthetic controller tests extend the local gate and future worker: 120
 Python + 28 JVM. Keep 900-second reuse and WU1.7F planned after D/E.
+
+## WU1.7D.2C — Enrollment and authenticated intake contract (not deployed)
+
+MR !15 integrated at `bbc8111f5a13d979074bd1d85dc9bcde4d2271d1`; source/tree and branch preserved.
+D.2B local validation: 28 JVM + 120 Python, including 18 authority fixtures.
+Historical replay verified 13 positive files / 28 passing JVM tests and
+6 negative files / 29 JVM tests with one intentional failure. Historical
+artifacts grant no external status authority; do not rebuild or replay again.
+
+The controller-owned enrollment function reads the actual running build via
+the existing fixed reader, binds exact MR identity, queue ID, timestamp and
+deployment pin and durably records it before dispatch. The caller must first
+verify owner authorization and the trusted job. Never enroll from candidate JSON.
+
+The transport contract uses a bounded ZIP_STORED envelope and HMAC-SHA256
+under a unique 32-byte ephemeral key per enrolled attempt. Bind the MAC to
+exact enrollment, result kind and complete archive bytes. Authenticate before
+parsing; reject paths outside the fixed receipt/artifact inventory, duplicates,
+links, compression, oversize entries and mismatched manifests. The exporter
+replays only retained receipt/artifacts after trusted service cleanup. No
+scratch, SCM checkout, credentials or arbitrary files are exported. Independent
+controller replay is required before accepting the private retained evidence.
+The envelope is capped at 200 MiB; currently buffered in memory, not streamed.
+
+Intake claims an enrolled attempt exactly once, writes bounded private files,
+revalidates build/enrollment, then retains the receipt and artifacts before
+publishing its local intake record. An interrupted or invalid authenticated
+intake stays blocked for explicit operational reconciliation; no implicit retry.
+A running build may submit evidence, but only completed Jenkins readback can
+confer a verified outcome via ControllerAuthority. The MAC authenticates the
+trusted wrapper possessing the key, not arbitrary candidate code or a compromised
+agent UID. It does not replace authenticated Jenkins transport or independent
+controller authority. The deployment must generate and deliver unique keys
+outside the sandbox, keep them out of SCM, logs, arguments and candidate env,
+and retire them after the attempt. No real key generation/custody or delivery
+channel, CLI, Jenkins deployment, external status or credential binding here.
+
+18 new synthetic tests cover enrollment, positive and JVM-negative intake,
+tampering, replay/cross-attempt, interrupted claims, outcome mismatch, archive
+bounds, compression, duplicate and unsafe entries. Local/future worker gate:
+138 Python + 28 JVM. Current manual pilot untouched. Next: controller/agent
+transport wiring, non-operational Multibranch setup and actual readback,
+then authorized status acceptance. WU1.7F remains planned after D/E.
