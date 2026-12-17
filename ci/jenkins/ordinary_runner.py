@@ -3,6 +3,7 @@
 No automatic authorization, GitLab status publication, release, or networked seeding.
 """
 import argparse
+from execution_evidence import capture_failure
 from contextlib import ExitStack
 import fcntl
 import hashlib
@@ -19,6 +20,7 @@ import sys
 import tempfile
 import time
 import uuid
+import xml.etree.ElementTree as ET
 from mr_contract import (Identity, collect, prepare, require, strict_json,
                          Rejected, MIB)
 
@@ -163,7 +165,13 @@ def execute(approval, metadata, config):
         # Never traverse or read candidate scratch before cleanup is confirmed.
         require(set(p.name for p in inp.iterdir())==set(expected) and all(not p.is_symlink() and digest(p)==expected[p.name] for p in inp.iterdir()), 'input changed')
         verify_cache(cfg['cache'],cfg['cache_manifest_sha256'])
-        require(rc==0,'offline service failed: '+str(rc))
+        if rc != 0:
+            # Unclassified failures stay operational; never manufacture a candidate receipt.
+            try:
+                capture_failure(run,identity,report,rc)
+            except (OSError,ValueError,ET.ParseError):
+                raise Rejected('offline service failed: '+str(rc)+'; no verified JVM evidence') from None
+            raise Rejected('offline JVM validation failed; bounded diagnostic receipt retained')
         require(b'OFFLINE_MR_BUILD=PASS' in (run/'service.log').read_bytes().splitlines(),'worker terminal marker missing')
         result=collect(work/'evidence',run/'artifacts')
         receipt={'identity':identity.__dict__,'candidate':report,'artifacts':result,'service_exit':rc,
