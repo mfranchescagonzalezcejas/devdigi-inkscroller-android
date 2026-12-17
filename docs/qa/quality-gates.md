@@ -136,3 +136,6 @@ See [CI](../ci.md). No change to the 900-second reuse or WU1.7F plan.
 WU1.7D.2C adds 18 authenticated-intake fixtures; local evidence reuse remains
 900 seconds. No actual credential, status or trusted deployment is activated.
 See [CI](../ci.md).
+
+WU1.7D.2E candidate adds 12 transport fixtures to the local/future-worker
+Python gate (150 Python + 28 JVM); no live status or deployment authority.
