@@ -1,0 +1,33 @@
+# Render only from accepted immutable deployment. Install root-owned; never as root runtime.
+[Unit]
+Description=DevDigi InkScroller trusted ordinary CI dispatcher
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=merce
+Environment=HOME=/home/merce
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+WorkingDirectory=/home/merce/.devdigi-inkscroller-ci/runtime-v2
+ExecStart=/usr/bin/bash __HOST_DEPLOY__/ci/jenkins/live-runtime-host.sh __HOST_DEPLOY__ __MANIFEST_SHA256__ /home/merce/.devdigi-inkscroller-ci/runtime-v2
+Restart=on-failure
+RestartSec=10s
+MemoryMax=2G
+TasksMax=128
+KillMode=control-group
+TimeoutStopSec=180s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/merce/.devdigi-inkscroller-ci/runtime-v2
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from hook_policy import CONVENTIONAL, REQUIRED, digest, push_refs, reusable
+from hook_policy import CONVENTIONAL, REQUIRED, digest, push_refs, reusable, outgoing_range
 
 
 class HookPolicyTest(unittest.TestCase):
@@ -67,6 +67,9 @@ class HookPolicyTest(unittest.TestCase):
         line = f'refs/heads/feat/x {head} refs/heads/feat/x {"0"*40}'
         self.assertTrue(push_refs([line], head))
         self.assertFalse(push_refs([], head))
+        self.assertEqual(outgoing_range('0'*40,head,'c'*40),'c'*40+'..'+head)
+        self.assertEqual(outgoing_range('b'*40,head,'c'*40),'b'*40+'..'+head)
+        with self.assertRaises(ValueError): outgoing_range('--all',head,'c'*40)
         for rows, oid in [([line], 'b'*40), ([line, line], head), ([line.replace('feat/x', 'main')], head), ([line.replace('refs/heads/feat/x', 'refs/tags/v1')], head)]:
             with self.assertRaises(ValueError):
                 push_refs(rows, oid)

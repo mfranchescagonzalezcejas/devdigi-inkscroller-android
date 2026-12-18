@@ -5,10 +5,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from evidence_intake import export_evidence
 from evidence_transport import stage_payload
-from live_runtime import DockerSpool, Runtime, request_identity, name_for
+from live_runtime import DockerSpool, Runtime, request_identity, name_for, match_selected, MIN_FREE
 from live_agent import dispatch as agent_dispatch, run as agent_run
 from evidence_intake import durable_file
 from mr_contract import Rejected
@@ -18,7 +20,13 @@ import test_evidence_intake as fixtures
 
 
 class Spool:
-    def __init__(self): self.data={}
+    def __init__(self): self.data={}; self.archived=set()
+    def archive_exists(self,name): return name in self.archived
+    def free_bytes(self): return MIN_FREE*2
+    def archive(self,name):
+        if name in self.archived: raise Rejected('duplicate archive')
+        self.archived.add(name)
+        self.data={k:v for k,v in self.data.items() if k[0]!=name}
     def names(self): return sorted({n for n,_ in self.data})
     def read(self,name,field): return self.data.get((name,field))
     def write(self,name,field,data):
@@ -29,12 +37,15 @@ class Spool:
 
 class RuntimeTest(unittest.TestCase):
     def setUp(self):
+        # Synthetic dispatcher tests must not depend on the sandbox tmpfs size.
+        self.disk_usage=self.enterContext(patch('live_runtime.shutil.disk_usage',
+                                               return_value=SimpleNamespace(free=2*MIN_FREE)))
         self.f=fixtures.IntakeTest(); self.f.setUp(); self.addCleanup(self.f.doCleanups)
         self.b=self.f.b; self.name=name_for(self.b); self.s=Server(); self.spool=Spool()
         self.root=self.f.root/'live'; self.root.mkdir(mode=0o700)
         for name in ('authority','journal','claims'): (self.root/name).mkdir(mode=0o700)
         self.request=dict(iid=self.b.identity.iid,build=self.b.build_number,job=self.b.job,url=self.b.url,
-                          queue_id=self.f.read.data['queueId'],timestamp=self.f.read.data['timestamp'],agent='victus-android')
+                          queue_id=self.f.read.data['queueId'],timestamp=self.f.read.data['timestamp'],agent='victus-android',selected_source=self.b.identity.source,selected_target=self.b.identity.target)
         self.spool.write(self.name,'request.json',encoded(self.request))
         self.runtime=Runtime(self.root,self.spool,self.s,self.s,self.s,self.f.read,self.f.pin,select=self.select)
     def select(self,reader,discovery,build_reader,name,request,root):
@@ -74,6 +85,40 @@ class RuntimeTest(unittest.TestCase):
         self.assertEqual(len(self.s.calls),1)
     def test_bad_request(self):
         with self.assertRaises(Rejected): request_identity(self.name,self.request|{'agent':'other'})
+    def test_selected_source_changed(self):
+        with self.assertRaises(Rejected): match_selected(self.request,'f'*40,self.b.identity.target)
+    def test_selected_target_changed(self):
+        with self.assertRaises(Rejected): match_selected(self.request,self.b.identity.source,'f'*40)
+    def test_missing_selected_revision(self):
+        data=dict(self.request); del data['selected_source']
+        with self.assertRaises(Rejected): request_identity(self.name,data)
+    def test_selected_identity_differs(self):
+        self.spool.data[self.name,'request.json']=encoded(self.request|{'selected_source':'f'*40})
+        self.runtime.select=lambda *args: (self.b,self.s.snapshot(self.b)['mr'])
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(self.s.calls,[])
+    def test_archive_completed(self):
+        self.runtime.dispatch(self.name); self.send('pass'); self.runtime.progress(self.name)
+        self.complete('SUCCESS'); self.runtime.retire_completed_spool(self.name)
+        self.assertIn(self.name,self.spool.archived); self.assertIsNotNone(self.runtime.binding(self.name))
+        self.runtime.tick(); self.assertEqual(len(self.s.calls),2)
+    def test_archive_active_preserved(self):
+        self.runtime.dispatch(self.name); self.runtime.retire_completed_spool(self.name)
+        self.assertNotIn(self.name,self.spool.archived)
+    def test_low_disk_blocks_dispatch(self):
+        # Exercise host and controller reserves independently, including the boundary.
+        for host,controller in ((MIN_FREE-1,2*MIN_FREE),(2*MIN_FREE,MIN_FREE-1)):
+            with self.subTest(host=host,controller=controller):
+                self.disk_usage.return_value=SimpleNamespace(free=host)
+                self.spool.free_bytes=lambda: controller
+                with self.assertRaisesRegex(Rejected,'runtime storage below reserve'):
+                    self.runtime.dispatch(self.name)
+                self.assertEqual(self.s.calls,[])
+                self.assertFalse((self.root/'claims'/self.name).exists())
+        self.disk_usage.return_value=SimpleNamespace(free=MIN_FREE)
+        self.spool.free_bytes=lambda: MIN_FREE
+        self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),1)
     def test_tampered_transfer(self):
         self.runtime.dispatch(self.name); self.send('pass',tampered=True)
         with self.assertRaises((ValueError,OSError)): self.runtime.progress(self.name)
@@ -129,7 +174,7 @@ class LocalSpool(DockerSpool):
 
 class SpoolTest(unittest.TestCase):
     def setUp(self):
-        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.root=Path(t.name)
+        t=tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.root=Path(t.name)/'active'; self.root.mkdir(mode=0o700); (self.root.parent/'active-archive').mkdir(mode=0o700)
         self.name='MR-19-2'; self.run=self.root/self.name; self.run.mkdir(mode=0o700); self.spool=LocalSpool(self.root)
     def test_atomic_write_no_overwrite(self):
         self.assertEqual(self.spool.names(),[self.name]); self.assertIsNone(self.spool.read(self.name,'dispatch.json'))
@@ -139,6 +184,15 @@ class SpoolTest(unittest.TestCase):
     def test_reject_symlink(self):
         (self.run/'request.json').symlink_to('/dev/null')
         with self.assertRaises(Rejected): self.spool.read(self.name,'request.json')
+    def test_archive_atomic_preserves_request(self):
+        self.spool.write(self.name,'dispatch.json',b'{}')
+        self.spool.archive(self.name)
+        self.assertTrue(self.spool.archive_exists(self.name)); self.assertEqual(self.spool.names(),[])
+        self.assertEqual((self.root.parent/'active-archive'/self.name/'dispatch.json').read_bytes(),b'{}')
+    def test_archive_refuses_key(self):
+        self.spool.write(self.name,'key.b64',b'k'*44)
+        with self.assertRaises(Rejected): self.spool.archive(self.name)
+        self.assertFalse(self.spool.archive_exists(self.name))
     def test_key_retirement(self):
         self.spool.write(self.name,'key.b64',b'k'*44); self.spool.retire_key(self.name)
         self.spool.retire_key(self.name); self.assertIsNone(self.spool.read(self.name,'key.b64'))

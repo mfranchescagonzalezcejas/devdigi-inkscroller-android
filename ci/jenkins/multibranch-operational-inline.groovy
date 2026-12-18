@@ -19,13 +19,17 @@ import java.util.concurrent.Callable
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import jenkins.model.Jenkins
+import jenkins.scm.api.SCMRevisionAction
+import io.jenkins.plugins.gitlabbranchsource.MergeRequestSCMRevision
+import jenkins.scm.api.mixin.ChangeRequestCheckoutStrategy
+import jenkins.scm.api.SCMHeadOrigin
 
 // __TRANSPORT_CLASS__
 
 @NonCPS
 Path control(String name) {
     assert name ==~ /MR-[1-9][0-9]{0,8}-[1-9][0-9]{0,8}/
-    Path parent=Paths.get('/var/jenkins_home/inkscroller-runtime-v1')
+    Path parent=Paths.get('/var/jenkins_home/inkscroller-runtime-v2')
     assert Jenkins.get().getRootDir().toPath().toRealPath()==parent.parent
     assert parent.toRealPath()==parent && Files.isDirectory(parent,LinkOption.NOFOLLOW_LINKS)
     assert Files.getPosixFilePermissions(parent)==PosixFilePermissions.fromString('rwx------')
@@ -62,9 +66,40 @@ String register(String nodeName,String changeId,String branchName,String buildUr
     String job="DevDigi-InkScroller-CI/GitLab-Multibranch/MR-${changeId}"
     String url="https://jenkins.devdigi.dev/job/DevDigi-InkScroller-CI/job/GitLab-Multibranch/job/MR-${changeId}/${n}/"
     assert r.getParent().getFullName()==job && buildUrl==url && r.isBuilding() && r.getQueueId()>0
+    // Indexing is a wake-up signal, not an immutable revision of this run.
+    assert r.getCauses().size()==1 && r.getCauses()[0] instanceof jenkins.branch.BranchIndexingCause
+    def jobObject=r.getParent(); def folder=jobObject.getParent()
+    assert folder.getFullName()=='DevDigi-InkScroller-CI/GitLab-Multibranch' && !folder.isDisabled()
+    def branch=jobObject.getProperty(org.jenkinsci.plugins.workflow.multibranch.BranchJobProperty.class).getBranch()
+    assert branch.getSourceId()=='inkscroller-d4e-source' && branch.getHead().getName()==branchName
+    def scmSource=folder.getSCMSource(branch.getSourceId())
+    assert scmSource!=null && scmSource.getProjectId()==90401187L && scmSource.getCredentialsId()=='inkscroller-d4e-discovery'
+    assert r.getActions(SCMRevisionAction).isEmpty() : 'Unexpected existing revision action; no dispatch'
+    def revision=bounded(45) {
+        def originalAuth=Jenkins.getAuthentication2()
+        def context=hudson.security.ACL.as2(hudson.security.ACL.SYSTEM2)
+        def selectedRevision
+        try {
+            assert Jenkins.getAuthentication2()==hudson.security.ACL.SYSTEM2
+            selectedRevision=scmSource.fetch(branch.getHead(),hudson.model.TaskListener.NULL)
+        } finally {
+            context.close()
+        }
+        assert Jenkins.getAuthentication2()==originalAuth
+        return selectedRevision
+    }
+    assert revision instanceof MergeRequestSCMRevision : 'Exact build-start SCM revision unavailable; no dispatch'
+    def head=revision.getHead(); assert head.getId()==changeId
+    assert head.getName()==branchName && head.getTarget().getName()=='develop' && head.getOrigin() instanceof SCMHeadOrigin.Default && head.getCheckoutStrategy()==ChangeRequestCheckoutStrategy.HEAD
+    String source=revision.getHeadHash(); String target=revision.getBaseHash()
+    assert source==~ /[0-9a-f]{40}/ && target==~ /[0-9a-f]{40}/ && source!=target
+    r.addAction(new SCMRevisionAction(scmSource,revision)); r.save()
+    def saved=r.getActions(SCMRevisionAction)
+    assert saved.size()==1 && saved[0].getSourceId()==scmSource.getId() && saved[0].getRevision().getHeadHash()==source && saved[0].getRevision().getBaseHash()==target
     String name="MR-${changeId}-${n}"
+    assert !Files.exists(control(name).parent.resolveSibling('inkscroller-runtime-v2-archive').resolve(name),LinkOption.NOFOLLOW_LINKS)
     Path p=control(name); Files.createDirectory(p,PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString('rwx------')))
-    publish(p,'request.json',JsonOutput.toJson([iid:Integer.parseInt(changeId),build:n,job:job,url:url,queue_id:r.getQueueId(),timestamp:r.getTimeInMillis(),agent:nodeName])+'\n')
+    publish(p,'request.json',JsonOutput.toJson([iid:Integer.parseInt(changeId),build:n,job:job,url:url,queue_id:r.getQueueId(),timestamp:r.getTimeInMillis(),agent:nodeName,selected_source:source,selected_target:target])+'\n')
     return name
 }
 
@@ -152,7 +187,12 @@ void checkIntake(String name,String kind) {
 @NonCPS
 void retire(String name) {
     try { Files.deleteIfExists(control(name).resolve('key.b64')) } finally {
-        bounded(30) { FilePath p=remoteRoot(name,false).child('key.b64'); if (p.exists()) { assert !p.isDirectory(); p.delete() }; return null }
+        bounded(30) {
+            def c=Jenkins.get().getComputer('victus-android'); assert c!=null && c.isOnline() && c.getChannel()!=null
+            FilePath root=new FilePath(c.getChannel(),'__AGENT_RUNTIME__').child(name)
+            if (root.exists()) { assert root.isDirectory(); FilePath p=root.child('key.b64'); if (p.exists()) { assert !p.isDirectory(); p.delete(); assert !p.exists() } }
+            return null
+        }
     }
 }
 
