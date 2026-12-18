@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from evidence_intake import export_evidence
 from evidence_transport import stage_payload
@@ -35,6 +37,9 @@ class Spool:
 
 class RuntimeTest(unittest.TestCase):
     def setUp(self):
+        # Synthetic dispatcher tests must not depend on the sandbox tmpfs size.
+        self.disk_usage=self.enterContext(patch('live_runtime.shutil.disk_usage',
+                                               return_value=SimpleNamespace(free=2*MIN_FREE)))
         self.f=fixtures.IntakeTest(); self.f.setUp(); self.addCleanup(self.f.doCleanups)
         self.b=self.f.b; self.name=name_for(self.b); self.s=Server(); self.spool=Spool()
         self.root=self.f.root/'live'; self.root.mkdir(mode=0o700)
@@ -101,9 +106,19 @@ class RuntimeTest(unittest.TestCase):
         self.runtime.dispatch(self.name); self.runtime.retire_completed_spool(self.name)
         self.assertNotIn(self.name,self.spool.archived)
     def test_low_disk_blocks_dispatch(self):
-        self.spool.free_bytes=lambda: 0
-        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
-        self.assertEqual(self.s.calls,[])
+        # Exercise host and controller reserves independently, including the boundary.
+        for host,controller in ((MIN_FREE-1,2*MIN_FREE),(2*MIN_FREE,MIN_FREE-1)):
+            with self.subTest(host=host,controller=controller):
+                self.disk_usage.return_value=SimpleNamespace(free=host)
+                self.spool.free_bytes=lambda: controller
+                with self.assertRaisesRegex(Rejected,'runtime storage below reserve'):
+                    self.runtime.dispatch(self.name)
+                self.assertEqual(self.s.calls,[])
+                self.assertFalse((self.root/'claims'/self.name).exists())
+        self.disk_usage.return_value=SimpleNamespace(free=MIN_FREE)
+        self.spool.free_bytes=lambda: MIN_FREE
+        self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),1)
     def test_tampered_transfer(self):
         self.runtime.dispatch(self.name); self.send('pass',tampered=True)
         with self.assertRaises((ValueError,OSError)): self.runtime.progress(self.name)
