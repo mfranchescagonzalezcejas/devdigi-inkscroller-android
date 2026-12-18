@@ -6,3 +6,7 @@ This Markdown-only change exists solely to exercise the trusted v2 Jenkins Multi
 - Product scope: none; this is an operational acceptance probe only.
 - Merge: prohibited. Keep the MR unmerged and close it after its evidence is reconciled.
 - Ordinary CI activation: only after every technical interlock is independently evidenced.
+
+## Corrected binding retry
+
+This new docs-only revision exists solely to force a fresh MR-26 indexing attempt after restoring the already-existing trusted discovery credential reference.
