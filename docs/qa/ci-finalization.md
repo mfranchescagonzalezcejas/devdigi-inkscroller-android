@@ -172,9 +172,11 @@ after the historical-pin registry coverage. The complete local `ci/jenkins`
 discovery suite passed 220 tests. The MR30 maintenance runner must expect
 `(9,19,8,27,34,20,18,12,24,10,35)` and 227 tests including 11 hook tests;
 its allowlist must include `controller_authority.py`, `test_controller_authority.py`,
-`live_runtime.py` and `test_live_runtime.py`. The current local changes remain
-uncommitted and require a fresh exact-tree gate; remote MR30 remains at its
-earlier source and has no pipeline. This is a trusted external evidence and
+`live_runtime.py` and `test_live_runtime.py`. The local implementation is
+committed as `9529c4b77fd23ceb2412ef24e6f132bd33533c27`; a fresh exact-tree
+gate is still required, and remote MR30 remains at its earlier source with no
+pipeline.
+This is a trusted external evidence and
 enrollment contract change (Risk items 2, 3 and 5). Independent verification
 found that a retained manifest could checksum a path outside its deployment;
 the candidate now rejects unsafe paths before checksum execution, and the
