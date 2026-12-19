@@ -173,12 +173,33 @@ discovery suite passed 220 tests. The MR30 maintenance runner must expect
 `(9,19,8,27,34,20,18,12,24,10,35)` and 227 tests including 11 hook tests;
 its allowlist must include `controller_authority.py`, `test_controller_authority.py`,
 `live_runtime.py` and `test_live_runtime.py`. The local implementation is
-committed as `9529c4b77fd23ceb2412ef24e6f132bd33533c27`; a fresh exact-tree
-gate is still required, and remote MR30 remains at its earlier source with no
-pipeline.
-This is a trusted external evidence and
-enrollment contract change (Risk items 2, 3 and 5). Independent verification
-found that a retained manifest could checksum a path outside its deployment;
-the candidate now rejects unsafe paths before checksum execution, and the
-isolated path-traversal recheck passed 1/1. No Maintenance-MR-30 build,
-status, deployment, merge or CI activation occurred.
+committed as `9529c4b77fd23ceb2412ef24e6f132bd33533c27`; the final protected
+push passed the exact-tree gate for source tree
+`6dc3071312e84e8617a9dd34b977ddf87f6e39ea`. Gitleaks, Python validators,
+28 JVM tests, DEV lint/compile/APK/AndroidTest APK passed; Gradle reused 82/84
+tasks. Device tests, live API tests and release were not run. MR !30 is now open
+Draft at `c0888bde630dc9f539a5696a48990ad875bbe822` against
+`42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, with no head pipeline or commit
+status. This is a trusted external evidence and enrollment contract change
+(Risk items 2, 3 and 5). Independent verification found that a retained
+manifest could checksum a path outside its deployment; the candidate now
+rejects unsafe paths before checksum execution, and the isolated path-traversal
+recheck passed 1/1. The corrected one-shot maintenance procedure was updated
+locally and passed shell/Python static syntax checks. User-supplied sealed
+read-only inventory now reports Multibranch disabled, indexing and triggers
+idle, child jobs not building or queued, and `Maintenance-MR-30` absent. This
+is a preflight snapshot, not a maintenance-run receipt; the current runtime's
+SSH deny still prevents this agent from executing the procedure. A fresh
+GitLab read shows MR !28 pipeline #3220690162 running with no finish time. No
+maintenance build, status publication, deployment, merge or CI activation
+occurred.
+
+The user-run r3 attempt exited before the maintenance-preparation stage:
+`LAST_STAGE=preflight`, `SCRIPT_EXIT=1`, `MAINTENANCE_JOB_CONTAINMENT=NOT_NEEDED`,
+and the sealed evidence contains only its result. The prior local evidence seals
+and old-job script pin validate, while the script's clean-worktree precondition
+fails because the two post-push QA/ODD note updates are still uncommitted. No
+Jenkins read, job creation, build, status, or other remote operation occurred.
+Resolve the exact-tree documentation update through the protected gate, then
+refresh the one-shot candidate/tree/gate pins before another authorized run;
+do not bypass the clean-tree guard.
