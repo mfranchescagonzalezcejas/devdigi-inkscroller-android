@@ -48,7 +48,9 @@ Fresh GitLab reads confirm MR !28 is closed/unmerged and pipeline #3220690162
 still reports `running`, with no `finished_at`; the external commit-status
 inventory request returned 404. The current `develop` tip and MR start SHA are
 `42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, while the pipeline source remains
-`c86e487a22d630bd27a09f97aadaa250589d93ce`. Jenkins identity could not be
+`c86e487a22d630bd27a09f97aadaa250589d93ce`. The authenticated GitLab read
+session is the project-owner identity; the status contract requires a separate
+publisher identity, so it was not used for a status POST. Jenkins identity could not be
 verified: the runtime denied SSH, and the authorized `jenkins-cli` wrapper
 depends on SSH, so it was not used as a workaround. Jira identity verification
 returned unauthenticated access denied. No remote mutation, status POST/retry,
