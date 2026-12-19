@@ -18,19 +18,21 @@ class Server:
         self.fail = None
         self.closed = False
         self.approved = False
+        self.source = None
         self.target = None
         self.extra = False
         self.author = 123
 
     def snapshot(self,b):
         i = b.identity
+        source = self.source or i.source
         mr = dict(project_id=PROJECT,source_project_id=PROJECT,target_project_id=PROJECT,
                   iid=i.iid,state='closed' if self.closed else 'opened',draft=False,author={'id':OWNER},target_branch='develop',
                   approved=self.approved,
-                  source_branch=b.ref,sha=i.source,
-                  diff_refs=dict(head_sha=i.source,base_sha=i.target,start_sha=i.target))
+                  source_branch=b.ref,sha=source,
+                  diff_refs=dict(head_sha=source,base_sha=i.target,start_sha=i.target))
         if self.pipes: mr['head_pipeline'] = self.pipes[0].copy()
-        return dict(mr=mr,source_tip=i.source,target_tip=self.target or i.target)
+        return dict(mr=mr,source_tip=source,target_tip=self.target or i.target)
 
     def current_user(self): return {'id':self.author}
 
@@ -162,6 +164,34 @@ class CoordinatorTest(unittest.TestCase):
 
     def test_changed_target_before_finish(self):
         self.c.start(self.b); self.a.result='SUCCESS'; self.s.target='d'*40
+        row=self.c.finish(self.b)
+        self.assertEqual(row['phase'],'terminal')
+        self.assertEqual(row['plan']['state'],'canceled')
+        self.assertEqual(self.s.calls[-1][1]['state'],'canceled')
+        self.assertEqual(len(self.s.calls),2)
+
+    def test_closed_stale_target_failure_terminalized_as_canceled(self):
+        self.c.start(self.b); self.a.result='FAILURE'; self.s.target='d'*40; self.s.closed=True
+        row=self.c.finish(self.b)
+        self.assertEqual(row['plan']['state'],'canceled')
+        self.assertEqual(self.s.calls[-1][1]['state'],'canceled')
+
+    def test_stale_cancellation_recovers_uncertain_post_without_reposting(self):
+        self.c.start(self.b); self.a.result='SUCCESS'; self.s.target='d'*40; self.s.fail='after'
+        with self.assertRaises(Rejected): self.c.finish(self.b)
+        self.assertEqual(self.rows()[-1]['phase'],'finish_intent')
+        self.s.fail=None
+        row=self.restart().recover(self.b)
+        self.assertEqual((row['phase'],row['plan']['state']),('terminal','canceled'))
+        self.assertEqual(len(self.s.calls),2)
+
+    def test_source_change_with_target_change_still_blocks_cancellation(self):
+        self.c.start(self.b); self.a.result='SUCCESS'; self.s.source='e'*40; self.s.target='d'*40
+        with self.assertRaises(Rejected): self.c.finish(self.b)
+        self.assertEqual(len(self.s.calls),1)
+
+    def test_closed_mr_without_target_change_still_blocks_finish(self):
+        self.c.start(self.b); self.a.result='SUCCESS'; self.s.closed=True
         with self.assertRaises(Rejected): self.c.finish(self.b)
         self.assertEqual(len(self.s.calls),1)
 

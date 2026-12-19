@@ -11,9 +11,9 @@ from pathlib import Path
 import stat
 import tempfile
 
-from mr_contract import Identity, require, strict_json
-from status_contract import (Binding, TERMINAL, active, authorize, begin, controller,
-                             fields, inventory, positive, terminal)
+from mr_contract import Identity, Rejected, require, strict_json
+from status_contract import (Binding, TERMINAL, active, authorize, authorize_stale_target_cancel,
+                             begin, controller, fields, inventory, positive, terminal)
 
 MAX_ATTEMPTS = 64
 
@@ -123,8 +123,15 @@ class Coordinator:
     def __init__(self, journal, reader, publisher, authority):
         self.journal, self.reader, self.publisher, self.authority = journal, reader, publisher, authority
 
-    def authorized(self,b,pid=None):
-        authorize(b,**self.reader.snapshot(b),user=self.reader.current_user(),pipeline_id=pid)
+    def authorized(self,b,pid=None,*,allow_stale_target_cancel=False):
+        snapshot=self.reader.snapshot(b); user=self.reader.current_user()
+        try:
+            authorize(b,**snapshot,user=user,pipeline_id=pid)
+            return False
+        except Rejected:
+            if not allow_stale_target_cancel: raise
+            authorize_stale_target_cancel(b,**snapshot,user=user,pipeline_id=pid)
+            return True
 
     def remote(self,b):
         statuses,pipelines = self.reader.status_inventory(b)
@@ -167,7 +174,7 @@ class Coordinator:
         require(row['pipeline_id'] in (None,pid) and row['job_id'] in (None,jid) and
                 row['response_id'] in (None,jid), 'readback differs from recorded identity')
         active(b,statuses,pipelines,jid,pid,state=row['plan']['state'])
-        self.authorized(b,pid)
+        self.authorized(b,pid,allow_stale_target_cancel=row['plan']['state']=='canceled')
         record = self.authority.record(b)
         if phase in ('finish_intent','terminal'):
             controller(b,record,finished=True)
@@ -211,12 +218,22 @@ class Coordinator:
         with self.journal.locked(b) as path:
             rows = self.journal.load(path,b)
             row = self.current(rows,b,'running')
-            self.authorized(b,row['pipeline_id'])
+            stale_target = self.authorized(b,row['pipeline_id'],allow_stale_target_cancel=True)
             statuses,pipelines,pipe,jobs = self.remote(b)
             self.prior_jobs(rows[:-1],jobs[:-1])
             record,evidence = self.authority.record(b),self.authority.evidence(b)
-            plan = terminal(b,record,evidence,statuses,pipelines,row['job_id'],row['pipeline_id'])
-            self.authorized(b,row['pipeline_id'])
+            stale_before_plan = self.authorized(b,row['pipeline_id'],allow_stale_target_cancel=True)
+            if stale_before_plan and not stale_target:
+                stale_target = True
+                statuses,pipelines,_,jobs = self.remote(b)
+            plan = terminal(b,record,evidence,statuses,pipelines,row['job_id'],row['pipeline_id'],
+                            stale_target=stale_target)
+            stale_after = self.authorized(b,row['pipeline_id'],allow_stale_target_cancel=True)
+            if stale_after and not stale_target:
+                stale_target = True
+                statuses,pipelines,_,jobs = self.remote(b)
+                plan = terminal(b,record,evidence,statuses,pipelines,row['job_id'],row['pipeline_id'],
+                                stale_target=True)
             row.update(phase='finish_intent',plan=plan,response_id=None,
                        proof=hashlib.sha256(encoded([record,evidence])).hexdigest())
             self.journal.save(path,rows)

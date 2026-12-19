@@ -23,7 +23,41 @@ observer. If another commit arrives before selection, this attempt can select
 the newer commit; no status may be attributed to an untested commit. Queue-time
 immutability is not claimed. A real v2 acceptance remains required.
 Current semi-linear GitLab policy requires rebase after a divergent target
-change. The live stale-target test was not performed; do not mark it PASS.
+change. A live v2 stale-target probe ran on MR !28 build #1, which recorded
+target `00d270d`. After MR !29 advanced `develop` to `42e3c665`, Jenkins ended
+the source build as `FAILURE`; the controller spool was blocked before key
+issuance and evidence intake, so no stale success was published. GitLab still
+reported the external pipeline as `running` after the failed Jenkins build and
+source MR closure. Terminal status reconciliation remains pending; keep ordinary
+CI disabled and do not mark overall WU1.8 complete.
+
+The stale-only `canceled` coordinator change and regression tests are
+implemented. The independently verified change and 210-test suite are
+accepted; do not repeat them without a specific failure or changed code.
+RDD is disabled for this clone only; the global setting remains on.
+Native review did not complete: Gentle AI 5.3.0 returned a malformed
+63-hex `paths_digest`, and the exact START was rejected before review
+authority was created (`mutation_outcome=not_started`). No review receipt
+or approval exists. The provider defect is recorded locally; the user
+selected continue without reporting, so no GitHub report was submitted.
+
+The last supplied journal snapshot for MR !28 build #1 reports
+`phase=running`, `FINISH_INTENT=NO`, job/status `19135960750`, pipeline
+`3220690162`, response ID `19135960750`, and no observed terminal result.
+Fresh GitLab reads confirm MR !28 is closed/unmerged and pipeline #3220690162
+still reports `running`, with no `finished_at`; the external commit-status
+inventory request returned 404. The current `develop` tip and MR start SHA are
+`42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, while the pipeline source remains
+`c86e487a22d630bd27a09f97aadaa250589d93ce`. Jenkins identity could not be
+verified: the runtime denied SSH, and the authorized `jenkins-cli` wrapper
+depends on SSH, so it was not used as a workaround. Jira identity verification
+returned unauthenticated access denied. No remote mutation, status POST/retry,
+deployment, merge, or CI activation occurred. The user authorized these
+operations, but the required Jenkins and Jira sessions are not available
+through permitted routes in this runtime. Keep INK-275 open and ordinary CI
+disabled until terminal status and all acceptance evidence are confirmed; no
+native review receipt or approval is claimed. The verified follow-up scope for
+INK-276 remains drafted in the ODD task record.
 
 A separate v2 runtime, controller spool and agent root preserve all v1
 proofs and journal lineage. No historical fixture is eligible for v2. Create
