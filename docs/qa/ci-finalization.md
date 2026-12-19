@@ -117,3 +117,65 @@ WU1.8 is not closed by this candidate. Require accepted maintenance integration,
 new deployment, persistent activation, verified ACL and merge policy, retention
 and credential lifecycle, quality decisions and final Jira/Notion readback.
 No automatic merge, release or change to Music/PROD.
+
+## MR30 maintenance attempt (2026-12-19)
+
+The exact MR30 candidate is branch `feat/275-ci-stale-status-reconciliation`,
+source `cac58399acaac1745db60ff385ecd1fd603d7590`, target
+`42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, tree
+`e50d2b082a582750d6f8adb7eefac57999f12081`. The local quality-gate evidence
+is sealed and PASS; Gradle reports 28 JVM tests and successful DEV compile,
+lint, APK and test APK tasks. The evidence did not include a dedicated
+`test_runtime_identity.py` result; that focused suite was run once afterward
+and passed 13/13. The full accepted suite/build was not repeated.
+
+The r2 maintenance script checksum matches the supplied SHA-256, and the
+attempt evidence manifest verifies. Failure occurred during the Jenkins job
+creation precondition: Multibranch indexing was still active (`BranchIndexing`)
+and the child-job idle assertion failed. The immediately prior read said
+`MR30_JOB_ABSENT=PASS`; the failing assertion was before `f.createProject`,
+and the exit containment check passed. No Maintenance-MR-30 build was launched
+by that attempt; no build log, console log or maintenance proof exists in its
+sealed directory. Its `LAST_STAGE=maintenance_job_execution` label is wrong:
+the actual stage was job preparation. This is not a test/build failure.
+
+The previous sealed Maintenance-MR-25 success is tied to a different source
+SHA and must not be reused as MR30 proof. Current GitLab readback keeps MR !30
+Draft with no head pipeline or pipeline record. Current Jenkins job existence
+and activity must be freshly read before another attempt; wait for Multibranch
+indexing and child jobs to drain, then recheck job absence and candidate binding
+before the single build. Do not retry if state is uncertain. MR !28 remains
+unreconciled; no status POST, deployment, merge or ordinary-CI activation has
+occurred. INK-275 stays open and WU1.8 incomplete.
+
+The failed r2 attempt left the fixed per-SHA agent workspace containing its
+identity, pins, metadata and runner. Preserve it; an unchanged r2 rerun will
+fail at `mkdir`. The procedure also arms cleanup before job creation and labels
+the failed pre-create assertion as `maintenance_job_execution`. Any corrected
+one-shot procedure must use a unique attempt path, wait for a stable idle
+Multibranch/child-job read, classify creation vs. execution accurately, and
+never disable a job without proving it belongs to that attempt.
+
+Historical enrollment preservation is a deployment gate: the current
+`ControllerAuthority` requires each enrollment's recorded deployment SHA to
+match the active manifest. No multi-pin history mechanism or exact host
+deployment/rollback runbook was found locally. Do not deploy a new pin or rewrite
+old enrollment files until a read-only inventory of historical pins and a
+reviewed compatibility route are available. The local worktree now contains
+uncommitted ODD/QA and trusted replay-suite changes; remote MR30 remains at its
+original source/tree, and the old sealed gate does not cover the new diff. The
+r2 clean-tree precondition will reject this worktree until the new candidate is
+committed and revalidated.
+
+The sealed MR30 maintenance runner expects 34 status-coordinator tests, while
+the deployed controller's `SUITES` constant was 30. A successful maintenance
+proof could therefore fail independent controller replay. Test-first RED
+reproduced `Python suite mismatch`; the pin is now 34. The focused controller
+suite passed 19 tests and the complete `ci/jenkins` suite passed 211 tests.
+Independent scratch verification confirmed the baseline rejects the MR30 count
+and the candidate accepts it; the parent spot-check reran the focused 19 tests.
+The one-off MR30 allowlist and exact-tree gate still need refresh before a
+protected push. The current source change and task/QA notes are still uncommitted;
+remote MR30 remains on the original SHA/tree and its existing sealed gate does
+not cover the new diff. This is a trusted external evidence-contract change
+(Risk item 3). No build or status was published.

@@ -78,6 +78,9 @@ class ControllerTest(unittest.TestCase):
     def test_running_record(self): self.assertTrue(self.authority.record(self.b)['building'])
     def test_success(self):
         self.success(); self.assertEqual(self.authority.evidence(self.b)['kind'],'controller-verified-pass-v1')
+    def test_success_replays_mr30_maintenance_suite_counts(self):
+        self.success((9,19,8,27,34,18,18,12,24,10,27))
+        self.assertEqual(self.authority.evidence(self.b)['kind'],'controller-verified-pass-v1')
     def test_failure(self):
         self.failure(); self.assertEqual(self.authority.evidence(self.b)['failure'],'android_jvm')
     def test_operational_failure(self):
