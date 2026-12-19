@@ -9,11 +9,12 @@ import hashlib
 import ipaddress
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import secrets
 import signal
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -50,6 +51,88 @@ def decode(raw): return json.loads(raw.decode('utf-8'),object_pairs_hook=unique)
 def secure_path(path, directory=False):
     p=Path(path); require(p.is_absolute() and p.resolve(strict=True)==p,'noncanonical private path')
     private(p,directory); return p
+
+
+def verify_retained_manifest_paths(root, raw):
+    try:
+        lines=raw.decode('ascii').splitlines()
+    except UnicodeDecodeError:
+        require(False,'retained manifest encoding')
+    require(bool(lines),'retained manifest empty')
+    seen=set()
+    for line in lines:
+        match=re.fullmatch(r'([a-f0-9]{64})  (.+)',line)
+        require(match is not None,'retained manifest format')
+        name=match.group(2)
+        require('\\' not in name and
+                all(ord(char)>=0x20 and ord(char)!=0x7f for char in name),
+                'retained manifest path')
+        relative=PurePosixPath(name)
+        require(not relative.is_absolute() and relative.parts and
+                '..' not in relative.parts,'retained manifest path')
+        normalized=relative.as_posix()
+        require(normalized not in seen,'retained manifest duplicate path')
+        seen.add(normalized)
+        target=root.joinpath(*relative.parts)
+        require(target.exists(),'retained manifest file missing')
+        secure_path(target)
+
+
+def load_historical_enrollment_pins(deployment_root,current_pin):
+    """Load only explicitly manifest-pinned history from retained deployments."""
+    require(isinstance(current_pin,str) and re.fullmatch(r'[a-f0-9]{64}',current_pin),
+            'current deployment pin')
+    root=secure_path(deployment_root,True)
+    manifest=secure_path(root/'SHA256SUMS')
+    raw=manifest.read_bytes()
+    require(len(raw)<=8*MIB and hashlib.sha256(raw).hexdigest()==current_pin,
+            'deployment manifest pin')
+    registry=root/'enrollment-pins.json'
+    entries=[line for line in raw.decode('ascii').splitlines()
+             if line.endswith('  enrollment-pins.json')]
+    if not registry.exists() and not registry.is_symlink():
+        require(not entries,'history registry manifest entry missing')
+        return frozenset()
+    secure_path(registry)
+    registry_bytes=registry.read_bytes()
+    expected=f'{hashlib.sha256(registry_bytes).hexdigest()}  enrollment-pins.json'
+    require(entries==[expected],'history registry not manifest-pinned')
+    data=strict_json(registry)
+    require(isinstance(data,dict) and set(data)=={'schema','historical_deployment_sha256s'} and
+            data['schema']==1,'history registry schema')
+    pins=data['historical_deployment_sha256s']
+    require(isinstance(pins,list) and len(pins)<=128 and pins==sorted(pins) and
+            len(set(pins))==len(pins) and current_pin not in pins and
+            all(isinstance(pin,str) and re.fullmatch(r'[a-f0-9]{64}',pin) for pin in pins),
+            'history registry pins')
+    if not pins:
+        return ()
+
+    store=secure_path(root.parent,True)
+    children=sorted(store.iterdir(),key=lambda path:path.name)
+    require(len(children)<=256,'deployment history inventory limit')
+    available=set()
+    for candidate in children:
+        if candidate==root or candidate.is_symlink() or not candidate.is_dir():
+            continue
+        candidate_manifest=candidate/'SHA256SUMS'
+        if not candidate_manifest.exists() or candidate_manifest.is_symlink():
+            continue
+        info=candidate_manifest.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1:
+            continue
+        pin=hashlib.sha256(candidate_manifest.read_bytes()).hexdigest()
+        if pin not in pins:
+            continue
+        secure_path(candidate,True); secure_path(candidate_manifest)
+        verify_retained_manifest_paths(candidate,candidate_manifest.read_bytes())
+        result=subprocess.run(['sha256sum','--check','--strict','SHA256SUMS'],cwd=candidate,
+                              stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL,timeout=60,check=False)
+        require(result.returncode==0,'historical deployment manifest invalid')
+        available.add(pin)
+    require(available==set(pins),'historical deployment manifest unavailable')
+    return frozenset(pins)
 
 
 def request_identity(name, data):
@@ -136,9 +219,11 @@ class DockerSpool:
 
 
 class Runtime:
-    def __init__(self,root,spool,reader,discovery,publisher,build_reader,pin,select=discover):
+    def __init__(self,root,spool,reader,discovery,publisher,build_reader,pin,select=discover,
+                 accepted_deployments=()):
         self.root=secure_path(root,True); self.spool=spool; self.reader=reader; self.discovery=discovery; self.select=select
-        self.authority=ControllerAuthority(self.root/'authority',build_reader,pin)
+        self.authority=ControllerAuthority(self.root/'authority',build_reader,pin,
+                                           accepted_deployments=accepted_deployments)
         self.journal=Journal(self.root/'journal'); self.coordinator=Coordinator(self.journal,reader,publisher,self.authority)
         self.claims=secure_path(self.root/'claims',True); self.keys={}
     def block(self,name):
@@ -295,11 +380,13 @@ def main():
     require(args.root==HOST/'runtime-v2','unexpected runtime root')
     manifest=Path(__file__).resolve().parents[2]/'SHA256SUMS'
     require(hashlib.sha256(manifest.read_bytes()).hexdigest()==args.pin,'deployment manifest pin changed')
+    accepted_deployments=load_historical_enrollment_pins(manifest.parent,args.pin)
     stage=secure_path(HOST/'credentials-staging-v1',True)
     cid,build_reader=internal_reader(token(stage/'jenkins-reader.token'))
     publisher=token(stage/'publisher.token'); discovery=StatusReader(token(stage/'discovery.token')); reader=StatusReader(publisher)
     require(discovery.current_user().get('id')==DISCOVERY and reader.current_user().get('id')==PUBLISHER,'GitLab account mismatch')
-    runtime=Runtime(args.root,DockerSpool(cid),reader,discovery,StatusTransport(publisher),build_reader,args.pin)
+    runtime=Runtime(args.root,DockerSpool(cid),reader,discovery,StatusTransport(publisher),build_reader,args.pin,
+                    accepted_deployments=accepted_deployments)
     # Single daemon: no concurrent key issuance/observer state.
     import fcntl
     lock=os.open(runtime.root/'runtime.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)

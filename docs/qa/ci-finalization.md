@@ -156,26 +156,27 @@ one-shot procedure must use a unique attempt path, wait for a stable idle
 Multibranch/child-job read, classify creation vs. execution accurately, and
 never disable a job without proving it belongs to that attempt.
 
-Historical enrollment preservation is a deployment gate: the current
-`ControllerAuthority` requires each enrollment's recorded deployment SHA to
-match the active manifest. No multi-pin history mechanism or exact host
-deployment/rollback runbook was found locally. Do not deploy a new pin or rewrite
-old enrollment files until a read-only inventory of historical pins and a
-reviewed compatibility route are available. The local worktree now contains
-uncommitted ODD/QA and trusted replay-suite changes; remote MR30 remains at its
-original source/tree, and the old sealed gate does not cover the new diff. The
-r2 clean-tree precondition will reject this worktree until the new candidate is
-committed and revalidated.
+Historical enrollment preservation is a deployment gate. The candidate now
+supports an explicit historical-pin allowlist carried inside the active
+deployment manifest; each old pin must resolve to a retained deployment whose
+manifest validates. Enrollment files remain byte-identical and new enrollments
+use the active pin. A fresh read-only host inventory is still required to build
+the exact allowlist; no historical pins were guessed, and no deployment was
+performed. No exact host deploy/rollback runbook was found locally.
 
-The sealed MR30 maintenance runner expects 34 status-coordinator tests, while
-the deployed controller's `SUITES` constant was 30. A successful maintenance
-proof could therefore fail independent controller replay. Test-first RED
-reproduced `Python suite mismatch`; the pin is now 34. The focused controller
-suite passed 19 tests and the complete `ci/jenkins` suite passed 211 tests.
-Independent scratch verification confirmed the baseline rejects the MR30 count
-and the candidate accepts it; the parent spot-check reran the focused 19 tests.
-The one-off MR30 allowlist and exact-tree gate still need refresh before a
-protected push. The current source change and task/QA notes are still uncommitted;
-remote MR30 remains on the original SHA/tree and its existing sealed gate does
-not cover the new diff. This is a trusted external evidence-contract change
-(Risk item 3). No build or status was published.
+The sealed MR30 maintenance runner expects 34 status-coordinator tests, but the
+controller's success replay was pinned to 30. Test-first RED reproduced
+`Python suite mismatch`; `ControllerAuthority.SUITES` now aligns all runner
+counts. The controller suite is 20 tests and the live-runtime suite is 35 tests
+after the historical-pin registry coverage. The complete local `ci/jenkins`
+discovery suite passed 220 tests. The MR30 maintenance runner must expect
+`(9,19,8,27,34,20,18,12,24,10,35)` and 227 tests including 11 hook tests;
+its allowlist must include `controller_authority.py`, `test_controller_authority.py`,
+`live_runtime.py` and `test_live_runtime.py`. The current local changes remain
+uncommitted and require a fresh exact-tree gate; remote MR30 remains at its
+earlier source and has no pipeline. This is a trusted external evidence and
+enrollment contract change (Risk items 2, 3 and 5). Independent verification
+found that a retained manifest could checksum a path outside its deployment;
+the candidate now rejects unsafe paths before checksum execution, and the
+isolated path-traversal recheck passed 1/1. No Maintenance-MR-30 build,
+status, deployment, merge or CI activation occurred.
