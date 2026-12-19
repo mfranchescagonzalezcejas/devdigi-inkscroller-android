@@ -70,6 +70,38 @@ def authorize(b, mr, source_tip, target_tip, user, *, pipeline_id=None):
                 head.get('ref') == b.ref, 'MR head pipeline changed or unavailable')
 
 
+def authorize_stale_target_cancel(b, mr, source_tip, target_tip, user, *, pipeline_id=None):
+    """Allow only a non-success terminalization when the exact source's target moved."""
+    require(isinstance(mr, dict), 'invalid MR')
+    require(all(type(mr.get(k)) is int and mr[k] == PROJECT
+                for k in ('project_id', 'source_project_id', 'target_project_id')),
+            'wrong project/fork')
+    require(type(mr.get('iid')) is int and mr['iid'] == b.identity.iid,
+            'wrong MR')
+    require(mr.get('state') in ('opened', 'closed') and mr.get('draft') is False and
+            mr.get('work_in_progress') is not True, 'stale-cancel MR state')
+    require(isinstance(mr.get('author'), dict) and mr['author'].get('id') == b.identity.owner,
+            'not owner-authored')
+    require(mr.get('target_branch') == 'develop', 'target must be develop')
+    branch = mr.get('source_branch')
+    require(isinstance(branch, str) and branch == b.ref and BRANCH.fullmatch(branch),
+            'source changed')
+    require(mr.get('sha') == b.identity.source and source_tip == b.identity.source,
+            'source changed')
+    refs = mr.get('diff_refs')
+    require(isinstance(refs, dict) and refs.get('head_sha') == b.identity.source,
+            'source diff changed')
+    require(isinstance(target_tip, str) and re.fullmatch(r'[0-9a-f]{40}', target_tip) and
+            target_tip != b.identity.target, 'target is not stale')
+    require(isinstance(user, dict) and type(user.get('id')) is int and
+            user['id'] == b.publisher_id, 'publisher changed')
+    if pipeline_id is not None:
+        head = mr.get('head_pipeline')
+        require(positive(pipeline_id) and isinstance(head, dict) and
+                head.get('id') == pipeline_id and head.get('sha') == b.identity.source and
+                head.get('ref') == b.ref, 'MR head pipeline changed or unavailable')
+
+
 def controller(b, record, *, finished):
     """Record is controller-owned, not a worker-provided assertion."""
     require(isinstance(record, dict) and record.get('binding') == b.exact(), 'controller build binding')
@@ -138,14 +170,16 @@ def active(b, statuses, pipelines, job_id, pipeline_id, *, state='running'):
     return jobs[-1]
 
 
-def terminal(b, record, evidence, statuses, pipelines, job_id, pipeline_id):
+def terminal(b, record, evidence, statuses, pipelines, job_id, pipeline_id, *, stale_target=False):
     """Plan a terminal transition, never a permission to merge.
     Caller first revalidates authorize() and the persisted attempt, and verifies
     evidence provenance independently of candidate code.
     """
     outcome = controller(b, record, finished=True)
     active(b, statuses, pipelines, job_id, pipeline_id)
-    if outcome == 'SUCCESS':
+    if stale_target:
+        state = 'canceled'
+    elif outcome == 'SUCCESS':
         require(isinstance(evidence, dict) and evidence.get('binding') == b.exact() and
                 evidence.get('kind') == 'controller-verified-pass-v1' and
                 evidence.get('complete') is True and isinstance(evidence.get('gates'), dict) and

@@ -78,6 +78,9 @@ class ControllerTest(unittest.TestCase):
     def test_running_record(self): self.assertTrue(self.authority.record(self.b)['building'])
     def test_success(self):
         self.success(); self.assertEqual(self.authority.evidence(self.b)['kind'],'controller-verified-pass-v1')
+    def test_success_replays_mr30_maintenance_suite_counts(self):
+        self.success((9,19,8,27,34,20,18,12,24,10,35))
+        self.assertEqual(self.authority.evidence(self.b)['kind'],'controller-verified-pass-v1')
     def test_failure(self):
         self.failure(); self.assertEqual(self.authority.evidence(self.b)['failure'],'android_jvm')
     def test_operational_failure(self):
@@ -98,6 +101,15 @@ class ControllerTest(unittest.TestCase):
     def test_wrong_enrollment(self):
         put(self.run/'enrollment.json',self.enroll|{'deployment_sha256':'f'*64})
         with self.assertRaises(Rejected): self.authority.record(self.b)
+    def test_historical_enrollment_pin_is_read_without_rewriting(self):
+        historical='f'*64
+        put(self.run/'enrollment.json',self.enroll|{'deployment_sha256':historical})
+        enrollment_path=self.run/'enrollment.json'; original=enrollment_path.read_bytes()
+        authority=ControllerAuthority(self.root,self.read,'a'*64,accepted_deployments=(historical,))
+        record=authority.record(self.b)
+        self.assertTrue(record['building'])
+        self.assertEqual(record['deployment_sha256'],historical)
+        self.assertEqual(enrollment_path.read_bytes(),original)
     def test_receipt_tampering(self):
         self.success();(self.retained/'receipt.json').write_text('{}')
         with self.assertRaises(Rejected): self.authority.evidence(self.b)

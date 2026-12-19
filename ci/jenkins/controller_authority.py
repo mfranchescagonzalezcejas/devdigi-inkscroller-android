@@ -15,7 +15,7 @@ from status_contract import Binding, GATES, NoRedirect, controller, positive, un
 from status_coordinator import private
 
 # Pinned by the reviewed deployment; test suite additions require explicit revision.
-SUITES = (9,19,8,27,30,18,18,12,24,10,27)
+SUITES = (9,19,8,27,34,20,18,12,24,10,35)
 
 
 def sha256(value):
@@ -52,12 +52,16 @@ class ControllerAuthority:
     record bound to that enrollment. Neither file is supplied by candidate code.
     This adapter validates contents, not the as-yet undeployed intake transport.
     """
-    def __init__(self, root, reader, deployment_sha256):
+    def __init__(self, root, reader, deployment_sha256, accepted_deployments=()):
         self.root=Path(root)
         require(self.root.is_absolute() and self.root.resolve(strict=True)==self.root,'controller root')
         private(self.root,True)
         require(sha256(deployment_sha256),'deployment pin')
+        require(isinstance(accepted_deployments,(tuple,list,set,frozenset)) and
+                len(accepted_deployments)<=128 and
+                all(sha256(pin) for pin in accepted_deployments),'historical deployment pins')
         self.reader,self.deployment=reader,deployment_sha256
+        self.accepted_deployments=frozenset(accepted_deployments)|{deployment_sha256}
 
     def enrollment(self,b):
         private(self.root,True)
@@ -66,7 +70,7 @@ class ControllerAuthority:
         data=json_at(run,'enrollment.json')
         require(isinstance(data,dict) and set(data)=={'binding','queue_id','timestamp','deployment_sha256'} and
                 data['binding']==b.exact() and positive(data['queue_id']) and positive(data['timestamp']) and
-                data['deployment_sha256']==self.deployment,'controller enrollment mismatch')
+                data['deployment_sha256'] in self.accepted_deployments,'controller enrollment mismatch')
         private(run/'enrollment.json')
         return run,data
 
@@ -77,7 +81,8 @@ class ControllerAuthority:
         require(isinstance(build,dict) and all(type(build.get(k)) is type(v) and build[k]==v for k,v in expected.items()) and
                 type(build.get('building')) is bool,'Jenkins build identity mismatch')
         record=dict(binding=b.exact(),building=build['building'],result=build.get('result'),
-                    queue_id=enrollment['queue_id'],timestamp=enrollment['timestamp'],deployment_sha256=self.deployment)
+                    queue_id=enrollment['queue_id'],timestamp=enrollment['timestamp'],
+                    deployment_sha256=enrollment['deployment_sha256'])
         controller(b,record,finished=not record['building'])
         return record
 

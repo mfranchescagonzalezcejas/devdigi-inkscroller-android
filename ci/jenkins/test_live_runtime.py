@@ -4,13 +4,16 @@ from dataclasses import replace
 import subprocess
 import tempfile
 from pathlib import Path
+import hashlib
+import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from evidence_intake import export_evidence
 from evidence_transport import stage_payload
-from live_runtime import DockerSpool, Runtime, request_identity, name_for, match_selected, MIN_FREE
+from live_runtime import (DockerSpool, Runtime, request_identity, name_for, match_selected,
+                          load_historical_enrollment_pins, MIN_FREE)
 from live_agent import dispatch as agent_dispatch, run as agent_run
 from evidence_intake import durable_file
 from mr_contract import Rejected
@@ -160,6 +163,100 @@ class RuntimeTest(unittest.TestCase):
     def test_agent_reject_key_before_runner(self):
         root,_=self.agent_fixture(); durable_file(root/'key.b64',base64.b64encode(b'k'*32))
         with self.assertRaises(Rejected): agent_run(root,root/'unneeded-config.json')
+
+
+class EnrollmentPinRegistryTest(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
+        self.store=Path(temp.name)/'inkscroller-ci-deployments'
+        self.store.mkdir(mode=0o700)
+
+    @staticmethod
+    def seal(root, files):
+        lines=[]
+        for name,data in sorted(files.items()):
+            path=root/name; path.write_bytes(data); path.chmod(0o400)
+            lines.append(f'{hashlib.sha256(data).hexdigest()}  {name}\n')
+        manifest=''.join(lines).encode('ascii')
+        path=root/'SHA256SUMS'; path.write_bytes(manifest); path.chmod(0o400)
+        return hashlib.sha256(manifest).hexdigest()
+
+    def test_accepts_history_only_from_manifest_pinned_archives(self):
+        old=self.store/('b'*40); old.mkdir(mode=0o700)
+        old_pin=self.seal(old,{'live_runtime.py':b'old trusted runtime\n'})
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        registry=json.dumps({'schema':1,'historical_deployment_sha256s':[old_pin]},sort_keys=True,separators=(',',':')).encode()+b'\n'
+        current_pin=self.seal(current,{'live_runtime.py':b'new trusted runtime\n','enrollment-pins.json':registry})
+        self.assertEqual(load_historical_enrollment_pins(current,current_pin),frozenset({old_pin}))
+
+    def test_current_only_package_without_registry_is_backward_compatible(self):
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        current_pin=self.seal(current,{'live_runtime.py':b'current runtime\n'})
+        self.assertEqual(load_historical_enrollment_pins(current,current_pin),frozenset())
+
+    def test_rejects_unavailable_historical_pin(self):
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        registry=json.dumps({'schema':1,'historical_deployment_sha256s':['d'*64]},sort_keys=True,separators=(',',':')).encode()+b'\n'
+        current_pin=self.seal(current,{'live_runtime.py':b'current runtime\n','enrollment-pins.json':registry})
+        with self.assertRaises(Rejected):
+            load_historical_enrollment_pins(current,current_pin)
+
+    def test_rejects_registry_not_covered_by_active_manifest(self):
+        old=self.store/('b'*40); old.mkdir(mode=0o700)
+        old_pin=self.seal(old,{'live_runtime.py':b'old trusted runtime\n'})
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        registry=json.dumps({'schema':1,'historical_deployment_sha256s':[old_pin]},sort_keys=True,separators=(',',':')).encode()+b'\n'
+        current_pin=self.seal(current,{'live_runtime.py':b'new trusted runtime\n','enrollment-pins.json':registry})
+        path=current/'enrollment-pins.json'; path.chmod(0o600); path.write_bytes(b'{}\n'); path.chmod(0o400)
+        with self.assertRaises(Rejected):
+            load_historical_enrollment_pins(current,current_pin)
+
+    def test_rejects_tampered_active_manifest(self):
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        current_pin=self.seal(current,{'live_runtime.py':b'current runtime\n'})
+        manifest=current/'SHA256SUMS'; manifest.chmod(0o600)
+        manifest.write_bytes(manifest.read_bytes()+b'# tampered\n'); manifest.chmod(0o400)
+        with self.assertRaises(Rejected):
+            load_historical_enrollment_pins(current,current_pin)
+
+    def test_rejects_registry_symlink_even_when_target_bytes_match(self):
+        old=self.store/('b'*40); old.mkdir(mode=0o700)
+        old_pin=self.seal(old,{'live_runtime.py':b'old trusted runtime\n'})
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        registry=json.dumps({'schema':1,'historical_deployment_sha256s':[old_pin]},sort_keys=True,separators=(',',':')).encode()+b'\n'
+        current_pin=self.seal(current,{'live_runtime.py':b'new trusted runtime\n','enrollment-pins.json':registry})
+        path=current/'enrollment-pins.json'
+        path.unlink()
+        target=self.store/'external-enrollment-pins.json'
+        target.write_bytes(registry); target.chmod(0o400)
+        path.symlink_to(target)
+        with self.assertRaises(Rejected):
+            load_historical_enrollment_pins(current,current_pin)
+
+    def test_rejects_retained_manifest_path_escape(self):
+        old=self.store/('b'*40); old.mkdir(mode=0o700)
+        escaped=self.store/'escaped.txt'; escaped.write_bytes(b'outside retained deployment\n')
+        old_manifest=(f'{hashlib.sha256(escaped.read_bytes()).hexdigest()}  ../escaped.txt\n').encode('ascii')
+        manifest=old/'SHA256SUMS'; manifest.write_bytes(old_manifest); manifest.chmod(0o400)
+        old_pin=hashlib.sha256(old_manifest).hexdigest()
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        registry=json.dumps({'schema':1,'historical_deployment_sha256s':[old_pin]},sort_keys=True,separators=(',',':')).encode()+b'\n'
+        current_pin=self.seal(current,{'live_runtime.py':b'current runtime\n','enrollment-pins.json':registry})
+        before={p.name:p.read_bytes() for p in current.iterdir()}
+        with self.assertRaises(Rejected):
+            load_historical_enrollment_pins(current,current_pin)
+        self.assertEqual({p.name:p.read_bytes() for p in current.iterdir()},before)
+
+    def test_rejects_malformed_and_duplicate_history_pins(self):
+        for index,pins in enumerate((['not-a-sha256'],['d'*64,'d'*64])):
+            with self.subTest(pins=pins):
+                current=self.store/(f'{index+1:040x}'); current.mkdir(mode=0o700)
+                registry=json.dumps({'schema':1,'historical_deployment_sha256s':pins},sort_keys=True,separators=(',',':')).encode()+b'\n'
+                current_pin=self.seal(current,{'live_runtime.py':b'current runtime\n','enrollment-pins.json':registry})
+                before={p.name:p.read_bytes() for p in current.iterdir()}
+                with self.assertRaises(Rejected):
+                    load_historical_enrollment_pins(current,current_pin)
+                self.assertEqual({p.name:p.read_bytes() for p in current.iterdir()},before)
 
 
 class LocalSpool(DockerSpool):

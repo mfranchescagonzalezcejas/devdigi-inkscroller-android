@@ -23,7 +23,43 @@ observer. If another commit arrives before selection, this attempt can select
 the newer commit; no status may be attributed to an untested commit. Queue-time
 immutability is not claimed. A real v2 acceptance remains required.
 Current semi-linear GitLab policy requires rebase after a divergent target
-change. The live stale-target test was not performed; do not mark it PASS.
+change. A live v2 stale-target probe ran on MR !28 build #1, which recorded
+target `00d270d`. After MR !29 advanced `develop` to `42e3c665`, Jenkins ended
+the source build as `FAILURE`; the controller spool was blocked before key
+issuance and evidence intake, so no stale success was published. GitLab still
+reported the external pipeline as `running` after the failed Jenkins build and
+source MR closure. Terminal status reconciliation remains pending; keep ordinary
+CI disabled and do not mark overall WU1.8 complete.
+
+The stale-only `canceled` coordinator change and regression tests are
+implemented. The independently verified change and 210-test suite are
+accepted; do not repeat them without a specific failure or changed code.
+RDD is disabled for this clone only; the global setting remains on.
+Native review did not complete: Gentle AI 5.3.0 returned a malformed
+63-hex `paths_digest`, and the exact START was rejected before review
+authority was created (`mutation_outcome=not_started`). No review receipt
+or approval exists. The provider defect is recorded locally; the user
+selected continue without reporting, so no GitHub report was submitted.
+
+The last supplied journal snapshot for MR !28 build #1 reports
+`phase=running`, `FINISH_INTENT=NO`, job/status `19135960750`, pipeline
+`3220690162`, response ID `19135960750`, and no observed terminal result.
+Fresh GitLab reads confirm MR !28 is closed/unmerged and pipeline #3220690162
+still reports `running`, with no `finished_at`; the external commit-status
+inventory request returned 404. The current `develop` tip and MR start SHA are
+`42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, while the pipeline source remains
+`c86e487a22d630bd27a09f97aadaa250589d93ce`. The authenticated GitLab read
+session is the project-owner identity; the status contract requires a separate
+publisher identity, so it was not used for a status POST. Jenkins identity could not be
+verified: the runtime denied SSH, and the authorized `jenkins-cli` wrapper
+depends on SSH, so it was not used as a workaround. Jira identity verification
+returned unauthenticated access denied. No remote mutation, status POST/retry,
+deployment, merge, or CI activation occurred. The user authorized these
+operations, but the required Jenkins and Jira sessions are not available
+through permitted routes in this runtime. Keep INK-275 open and ordinary CI
+disabled until terminal status and all acceptance evidence are confirmed; no
+native review receipt or approval is claimed. The verified follow-up scope for
+INK-276 remains drafted in the ODD task record.
 
 A separate v2 runtime, controller spool and agent root preserve all v1
 proofs and journal lineage. No historical fixture is eligible for v2. Create
@@ -81,3 +117,89 @@ WU1.8 is not closed by this candidate. Require accepted maintenance integration,
 new deployment, persistent activation, verified ACL and merge policy, retention
 and credential lifecycle, quality decisions and final Jira/Notion readback.
 No automatic merge, release or change to Music/PROD.
+
+## MR30 maintenance attempt (2026-12-19)
+
+The exact MR30 candidate is branch `feat/275-ci-stale-status-reconciliation`,
+source `cac58399acaac1745db60ff385ecd1fd603d7590`, target
+`42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, tree
+`e50d2b082a582750d6f8adb7eefac57999f12081`. The local quality-gate evidence
+is sealed and PASS; Gradle reports 28 JVM tests and successful DEV compile,
+lint, APK and test APK tasks. The evidence did not include a dedicated
+`test_runtime_identity.py` result; that focused suite was run once afterward
+and passed 13/13. The full accepted suite/build was not repeated.
+
+The r2 maintenance script checksum matches the supplied SHA-256, and the
+attempt evidence manifest verifies. Failure occurred during the Jenkins job
+creation precondition: Multibranch indexing was still active (`BranchIndexing`)
+and the child-job idle assertion failed. The immediately prior read said
+`MR30_JOB_ABSENT=PASS`; the failing assertion was before `f.createProject`,
+and the exit containment check passed. No Maintenance-MR-30 build was launched
+by that attempt; no build log, console log or maintenance proof exists in its
+sealed directory. Its `LAST_STAGE=maintenance_job_execution` label is wrong:
+the actual stage was job preparation. This is not a test/build failure.
+
+The previous sealed Maintenance-MR-25 success is tied to a different source
+SHA and must not be reused as MR30 proof. Current GitLab readback keeps MR !30
+Draft with no head pipeline or pipeline record. Current Jenkins job existence
+and activity must be freshly read before another attempt; wait for Multibranch
+indexing and child jobs to drain, then recheck job absence and candidate binding
+before the single build. Do not retry if state is uncertain. MR !28 remains
+unreconciled; no status POST, deployment, merge or ordinary-CI activation has
+occurred. INK-275 stays open and WU1.8 incomplete.
+
+The failed r2 attempt left the fixed per-SHA agent workspace containing its
+identity, pins, metadata and runner. Preserve it; an unchanged r2 rerun will
+fail at `mkdir`. The procedure also arms cleanup before job creation and labels
+the failed pre-create assertion as `maintenance_job_execution`. Any corrected
+one-shot procedure must use a unique attempt path, wait for a stable idle
+Multibranch/child-job read, classify creation vs. execution accurately, and
+never disable a job without proving it belongs to that attempt.
+
+Historical enrollment preservation is a deployment gate. The candidate now
+supports an explicit historical-pin allowlist carried inside the active
+deployment manifest; each old pin must resolve to a retained deployment whose
+manifest validates. Enrollment files remain byte-identical and new enrollments
+use the active pin. A fresh read-only host inventory is still required to build
+the exact allowlist; no historical pins were guessed, and no deployment was
+performed. No exact host deploy/rollback runbook was found locally.
+
+The sealed MR30 maintenance runner expects 34 status-coordinator tests, but the
+controller's success replay was pinned to 30. Test-first RED reproduced
+`Python suite mismatch`; `ControllerAuthority.SUITES` now aligns all runner
+counts. The controller suite is 20 tests and the live-runtime suite is 35 tests
+after the historical-pin registry coverage. The complete local `ci/jenkins`
+discovery suite passed 220 tests. The MR30 maintenance runner must expect
+`(9,19,8,27,34,20,18,12,24,10,35)` and 227 tests including 11 hook tests;
+its allowlist must include `controller_authority.py`, `test_controller_authority.py`,
+`live_runtime.py` and `test_live_runtime.py`. The local implementation is
+committed as `9529c4b77fd23ceb2412ef24e6f132bd33533c27`; the final protected
+push passed the exact-tree gate for source tree
+`6dc3071312e84e8617a9dd34b977ddf87f6e39ea`. Gitleaks, Python validators,
+28 JVM tests, DEV lint/compile/APK/AndroidTest APK passed; Gradle reused 82/84
+tasks. Device tests, live API tests and release were not run. MR !30 is now open
+Draft at `c0888bde630dc9f539a5696a48990ad875bbe822` against
+`42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, with no head pipeline or commit
+status. This is a trusted external evidence and enrollment contract change
+(Risk items 2, 3 and 5). Independent verification found that a retained
+manifest could checksum a path outside its deployment; the candidate now
+rejects unsafe paths before checksum execution, and the isolated path-traversal
+recheck passed 1/1. The corrected one-shot maintenance procedure was updated
+locally and passed shell/Python static syntax checks. User-supplied sealed
+read-only inventory now reports Multibranch disabled, indexing and triggers
+idle, child jobs not building or queued, and `Maintenance-MR-30` absent. This
+is a preflight snapshot, not a maintenance-run receipt; the current runtime's
+SSH deny still prevents this agent from executing the procedure. A fresh
+GitLab read shows MR !28 pipeline #3220690162 running with no finish time. No
+maintenance build, status publication, deployment, merge or CI activation
+occurred.
+
+The user-run r3 attempt exited before the maintenance-preparation stage:
+`LAST_STAGE=preflight`, `SCRIPT_EXIT=1`, `MAINTENANCE_JOB_CONTAINMENT=NOT_NEEDED`,
+and the sealed evidence contains only its result. The prior local evidence seals
+and old-job script pin validate, while the script's clean-worktree precondition
+fails because the two post-push QA/ODD note updates are still uncommitted. No
+Jenkins read, job creation, build, status, or other remote operation occurred.
+Resolve the exact-tree documentation update through the protected gate, then
+refresh the one-shot candidate/tree/gate pins before another authorized run;
+do not bypass the clean-tree guard.
