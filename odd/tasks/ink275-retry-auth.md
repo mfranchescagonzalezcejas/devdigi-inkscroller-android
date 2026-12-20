@@ -1,6 +1,6 @@
 # INK-275 ordinary retry integration correction
 
-Objective: integrate an owner-issued, trusted, single-use retry authorization without changing first-attempt behavior. Branch: `INK-275-retry-authorization`, based on accepted develop `dabefab2029c86a1d8398347b2f4d0002368072e`.
+Objective: integrate an owner-issued, trusted, single-use retry authorization without changing first-attempt behavior. Branch: `fix/275-retry-authorization`, based on accepted develop `dabefab2029c86a1d8398347b2f4d0002368072e`.
 Delivery strategy: `single-pr` (one maintenance MR). Include the bounded implementation, focused integration tests, independent verification and minimal operational documentation in one work unit. Test runner: focused Python `unittest` cases from `ci/jenkins`; no historical acceptance replay and no deployment before gates.
 
 ## Specs
@@ -56,7 +56,7 @@ The manual host preflight was owner-run and passed identity, pinned-deployment, 
 ## Tasks
 
 - T1 — Implement the trusted owner permit, single-use consumption, operational retry selection, focused tests and minimal procedure. Specs: S1–S5. Route: inline. Status: complete. Work-unit commit: `5b9eb692af73cee74c49afeb96fb39bfffa962b5`. Risk: items 2, 3 and 4 (host authorization, trusted suite/evidence contract, and atomic retry/replay ordering).
-- T2 — Push the maintenance branch and create/read back its GitLab MR after the local work-unit commit. Route: inline. Status: blocked pending explicit authorization for the GitLab session/remote operation; ordinary pre-push/CI, if authorized, must bind this new candidate and cannot reuse historical evidence. No deployment, merge or auto-merge occurred.
+- T2 — Push the maintenance branch and create/read back its GitLab MR after the local work-unit commit. Route: inline. Status: blocked pending owner-run read-only Jenkins maintenance preflight; creating the MR before proving the multibranch/agent state safe could trigger an incompatible ordinary build. GitLab owner/project/develop and local candidate identities are verified. No push, MR, deployment, merge or auto-merge occurred.
 
 ## Log
 
@@ -70,3 +70,5 @@ The manual host preflight was owner-run and passed identity, pinned-deployment, 
 - L8 — Renamed the local maintenance branch to `INK-275-retry-authorization` to retain the repository's issue-first GitLab branch convention; the isolated worktree remains based on the same baseline.
 - L9 — Created work-unit commit `5b9eb692af73cee74c49afeb96fb39bfffa962b5`. Ordinary pre-commit/commit-msg hooks passed (Gitleaks, staged whitespace, Conventional Commit). No pre-push hook, remote pipeline, host permit issuance, or deployment ran.
 - L10 — Independent verifier recovery returned no candidate findings and judged S1–S5 met for local behavior. Real host permit issuance/deployment remain intentionally unverified. Its scratch directory was removed. The first verifier attempt was unverified due its own scratch-probe setup failures; it was not treated as a pass.
+- L11 — Owner requested the exact DevDigi branch name `fix/275-retry-authorization`; the local branch was renamed before push. No new branch, push, MR, or Jenkins build was created.
+- L12 — Owner authorized the existing GitLab `glab` session; read-only owner/project identity checks passed, remote `develop` remains at the requested baseline, and the maintenance branch is absent remotely. MR !31 remains clean and unchanged. No push was made because Jenkins maintenance preconditions are not yet proven.
