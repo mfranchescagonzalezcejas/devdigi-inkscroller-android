@@ -1,15 +1,15 @@
 # Android migration roadmap and acceptance gates
 
-WU0 is historical. The owner-accepted WU1.7F/WU1.8 operational closeout is now recorded on develop baseline `dabefab2029c86a1d8398347b2f4d0002368072e`; see the WU1 closeout records for evidence. WU1-specific owner-validation items remain explicit in the native-foundation task. INK-276/WU2 remains a plan-only next step; implementation has not started. For source evidence see [baseline](flutter-baseline.md), [feature parity](feature-parity-matrix.md), [API inventory](api-contract-inventory.md), [design inventory](design-system-inventory.md), [test parity](test-parity-matrix.md), and [architecture proposal](../architecture/android-architecture-proposal.md).
+WU0 is historical. WU1.4–WU1.6 are owner-accepted and integrated through MRs !4–!6; WU1.7 operational evidence is accepted. WU1.8 operational closeout is recorded on develop baseline `dabefab2029c86a1d8398347b2f4d0002368072e`; its documentation MR !31 still requires ordinary CI and manual review. Tablet rendering, navigation keyboard focus, automated Activity recreation, and advanced accessibility were not all executed as WU1 acceptance and are transferred to WU3 / INK-277 by owner decision. INK-276/WU2 remains plan-only; implementation has not started. Its first slice is WU2.1 Authentication lifecycle. For source evidence see [baseline](flutter-baseline.md), [feature parity](feature-parity-matrix.md), [API inventory](api-contract-inventory.md), [design inventory](design-system-inventory.md), [test parity](test-parity-matrix.md), and [architecture proposal](../architecture/android-architecture-proposal.md).
 
 ## Work units
 
 | Work unit | Scope | Acceptance gate |
 |---|---|---|
 | **INK-274 / WU0 — baseline & migration inventory** | Baseline, feature/API/design/test inventories, architecture and staged roadmap. | Accepted WU0 audit; bounded corrections remain documentation only. |
-| **INK-275 / WU1 — native Android foundation** | Native project/build foundation, app IDs/flavors, architecture/DI, Compose shell, environment/config boundary, networking foundation, initial tests, local gates, and authorized DEV health smoke. | Owner separately authorizes WU1 after WU0 acceptance; plan and gates in [WU1 plan](wu1-implementation-plan.md). |
+| **INK-275 / WU1 — native Android foundation** | Native project/build foundation, app IDs/flavors, architecture/DI, Compose shell, environment/config boundary, networking foundation, initial tests, local gates, and authorized DEV health smoke. | Owner acceptance recorded through WU1.8 operational evidence; final documentation MR !31 remains subject to ordinary CI and manual human review. See [WU1 task record](../../odd/tasks/wu1-native-foundation.md). |
 | **INK-276 / WU2 — full Flutter-to-Kotlin functional migration** | All Android functionality; use WU2.x slices only, never new top-level WU IDs. | Functional parity and compatibility gates across WU2.x; Android must not block client requests on Jikan enrichment. |
-| **INK-277 / WU3 — native parity QA & migration compatibility gate** | Cross-feature parity QA and migration compatibility acceptance. | Evidence-backed compatibility and owner gate; not a new feature implementation stream. |
+| **INK-277 / WU3 — native parity QA & migration compatibility gate** | Cross-feature parity QA, advanced accessibility, and migration compatibility acceptance. Includes transferred tablet rendering, navigation keyboard focus, automated Activity recreation, and WU1 design-system accessibility follow-ups. | Evidence-backed compatibility and owner gate; not a new feature implementation stream. Do not treat transferred or unrun checks as WU1 passes. |
 | **INK-278 / WU4 — Jira/GitLab repository governance** | Repository workflow and governance. | Owner-approved governance artifacts and rules. |
 | **INK-279 / WU5 — self-hosted server design** | Server design only. | Design review gate before implementation. |
 | **INK-280 / WU6 — self-hosted server + integrated web implementation** | Server and integrated web implementation. | Separate implementation acceptance. |
@@ -43,6 +43,6 @@ Later units are proposed sequencing, not authorized implementation. Re-scope aft
 
 ## Immediate route
 
-1. Owner reviews this document set and explicitly accepts or requests bounded revisions.
-2. Until acceptance, stop: Android remains **NOT STARTED** and WU1 does not begin.
-3. On acceptance only, use the [WU1 plan](wu1-implementation-plan.md), resolve its explicit compatibility/open decisions, and obtain separate WU1 authorization before edits.
+1. Begin INK-276 / WU2 with WU2.1 Authentication lifecycle, followed by WU2.2 Access and preferences; preserve the ordering above.
+2. Keep feature implementation planning-only until its owner authorization and applicable acceptance criteria are recorded.
+3. Keep the transferred WU1 checks in WU3 / INK-277; do not claim automated recreation, tablet rendering, or navigation keyboard focus passed without execution evidence.

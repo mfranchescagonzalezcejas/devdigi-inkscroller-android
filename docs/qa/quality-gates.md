@@ -6,12 +6,13 @@ The owner-accepted closeout is on develop baseline
 `dabefab2029c86a1d8398347b2f4d0002368072e`: MR !30 is integrated and its
 external pipeline #3223422273 passed. The sealed Maintenance-MR-30 #1 proof
 records 227 Python tests and 28 JVM tests; no accepted build was repeated.
-The v2 dispatcher is deployed and verified persistent after restart, MR !28
-is terminal `canceled` with its restoration completed, ordinary CI and the
-periodic folder trigger are enabled, and the final SCM-indexing result is
-owner-accepted as `SUCCESS`. Historical MR jobs/builds remain preserved and
-idle; MR-28 was restored to its pre-maintenance enabled state but is excluded
-from discovery by the configured historical-IID filter.
+The v2 dispatcher is deployed and verified persistent after restart. GitLab
+MR !28 is terminal `canceled`, while Jenkins build #1 retains its original
+`FAILURE`. The Jenkins item was initially restored enabled; after final
+SCM-indexing `SUCCESS`, the later owner readback confirmed `disabled=true`,
+`building=false`, and `queued=false`. Historical MR jobs/builds remain
+preserved; the configured historical-IID filter excludes MR IIDs 1–30 from
+discovery.
 
 The ordinary pipeline must stay green, human review remains manual, and
 automatic merges are prohibited. The sections below are historical WU1.7C–D

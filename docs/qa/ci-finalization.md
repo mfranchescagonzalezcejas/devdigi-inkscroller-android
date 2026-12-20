@@ -41,7 +41,9 @@ authority was created (`mutation_outcome=not_started`). No review receipt
 or approval exists. The provider defect is recorded locally; the user
 selected continue without reporting, so no GitHub report was submitted.
 
-The last supplied journal snapshot for MR !28 build #1 reports
+The following paragraphs are a historical checkpoint, superseded by the
+owner-accepted operational closeout at the end of this document. The last
+supplied journal snapshot for MR !28 build #1 reports
 `phase=running`, `FINISH_INTENT=NO`, job/status `19135960750`, pipeline
 `3220690162`, response ID `19135960750`, and no observed terminal result.
 Fresh GitLab reads confirm MR !28 is closed/unmerged and pipeline #3220690162
@@ -218,11 +220,14 @@ post-restart service identity (deployment manifest SHA-256
 CI activation, and final SCM-indexing SUCCESS are owner-accepted evidence. No
 accepted build was repeated for this documentation closeout.
 
-MR !28 remains closed without merge; pipeline #3220690162 is terminal
-`canceled`, and the protected restore evidence passes. Historical build/job
-records are preserved and idle. The MR-28 Jenkins item was restored to its
-pre-maintenance enabled state but is excluded from discovery by the configured
-historical-IID filter; do not describe that item itself as disabled.
+MR !28 remains closed without merge; its GitLab external pipeline #3220690162
+is terminal `canceled`, and the protected restore evidence passes. Jenkins
+build #1 retains its original `FAILURE`. The Jenkins item was initially
+restored enabled; after final SCM indexing reported `SUCCESS`, the later owner
+readback confirmed `disabled=true`, `building=false`, and `queued=false`.
+Historical build/job records are preserved. The configured historical-IID
+filter excludes MR IIDs 1–30 from discovery. Keep the GitLab pipeline result,
+Jenkins build result and later Jenkins item-state readback distinct.
 
 Every eligible MR still requires a green pipeline and manual human review;
 automatic merges remain prohibited. The MR30 maintenance lane does not create
