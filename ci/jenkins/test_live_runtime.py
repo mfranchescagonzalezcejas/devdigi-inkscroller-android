@@ -10,6 +10,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import retry_authorization
 from evidence_intake import export_evidence
 from evidence_transport import stage_payload
 from live_runtime import (DockerSpool, Runtime, request_identity, name_for, match_selected,
@@ -40,6 +41,11 @@ class Spool:
 
 class RuntimeTest(unittest.TestCase):
     def setUp(self):
+        # The offline worker UID need not have an NSS entry. Keep the real
+        # issuer checks and filesystem ownership checks, but supply a test name.
+        self.issuer_lookup = self.enterContext(patch.object(
+            retry_authorization, 'pwd', SimpleNamespace(getpwuid=lambda uid:
+                SimpleNamespace(pw_name='fixture-owner'))))
         # Synthetic dispatcher tests must not depend on the sandbox tmpfs size.
         self.disk_usage=self.enterContext(patch('live_runtime.shutil.disk_usage',
                                                return_value=SimpleNamespace(free=2*MIN_FREE)))
@@ -267,6 +273,13 @@ class RuntimeTest(unittest.TestCase):
         authorization=store.issue(b,previous,
                                   confirmation=store.confirmation_phrase(b,previous))
         path=store.pending_path(authorization['authorization_id'])
+        original=path.read_bytes()
+        with patch.object(self.issuer_lookup, 'getpwuid', side_effect=KeyError):
+            with self.assertRaisesRegex(Rejected, 'owner host identity unavailable'):
+                store.consume(b,previous)
+        self.assertEqual(path.read_bytes(),original)
+        self.assertFalse(store.is_consumed(authorization['authorization_id']))
+        self.assertEqual(len(self.s.calls),2)
         data=json.loads(path.read_text())
         data['issuer']['uid']+=1
         path.write_text(json.dumps(data,sort_keys=True,separators=(',',':'))+'\n')
