@@ -43,7 +43,7 @@ Commit: 9fd660c770ff321ae2d84c7b6476ea5686b92462
 - [ ] WU1.5 Application shell and navigation.
 - [ ] WU1.6 Networking foundation.
 - [ ] WU1.7 Quality gates and DEV health validation.
-- [ ] WU1.8 Review and closeout.
+- [ ] WU1.8 Review and closeout (operational evidence accepted; the documentation-only closeout MR still needs green ordinary CI and manual human review).
 
 ## Constraints
 
@@ -1500,3 +1500,56 @@ No changes to installed jobs, tokens, production or release authority by this MR
 18 new synthetic runtime/agent/spool tests extend the gate to 204 Python and 28
 Android JVM checks. A detached Groovy syntax compile is not execution or CPS
 acceptance. The original manual Pilot remains disabled and unchanged.
+
+## WU1.8 operational closeout and INK-276 start plan (2026-12-20)
+
+### Accepted operational closeout
+
+Owner-accepted evidence binds the closeout to develop baseline
+`dabefab2029c86a1d8398347b2f4d0002368072e`. MR !30 integrated source
+`106840539dc6fe2226a7df7426b723431d1fce0b` / tree
+`adb5ba84d59a8e15b6a8b7231c778838e9f15daa`; its external pipeline
+`3223422273` succeeded. Maintenance-MR-30 #1 succeeded with 227 Python tests
+and 28 JVM tests. The v2 dispatcher deployment, historical enrollment pins,
+service persistence after restart (deployment manifest SHA-256
+`5094cb8add09269e61543dd53946e8d87964469e6df243635b83b1f2ebb62acf`), MR !28
+terminal cancellation, ordinary CI activation, and final SCM indexing are
+accepted operational evidence; no accepted build was repeated for this
+documentation update.
+
+The exact Jenkins readback also records the MR-28 item restored to its
+pre-maintenance enabled state while the source filter excludes historical MR
+IIDs 1–30 from discovery. Its build history is retained, and the final
+readback reports no child build active or queued. Do not describe the MR-28
+Jenkins item itself as disabled. WU1.8 operational evidence does not establish
+native mandatory GitLab approval; Spotless/ktlint enforcement, native approval
+rules, and automatic-pruning improvements are separate INK-276 follow-ups.
+Pipeline success remains mandatory, human review remains manual, and automatic
+merges remain prohibited. The final documentary MR is still pending its own
+ordinary CI and manual review; no issue-state transition is implied here.
+
+### INK-276 / WU2 plan (planning only)
+
+Reuse the canonical WU2.x order in `docs/migration/implementation-roadmap.md`
+and the contracts in the migration/API matrices. Do not add a new top-level WU
+or implement features in this closeout:
+
+1. **WU2.1 — Authentication lifecycle:** auth state, token handling, verified
+   state, and lifecycle boundaries.
+2. **WU2.2 — Access and preferences:** age/access/content-rating/demographic
+   policies and preference dependencies; complete before catalogue work.
+3. **WU2.3 — Home and catalogue:** Home, explore, catalogue, and search after
+   WU2.1–2.2.
+4. **WU2.4 — Manga detail:** detail, chapter lists, and language selection
+   after WU2.1–2.2.
+5. **WU2.5 — Library and account surfaces:** library, reading progress,
+   settings, profile, and account operations after WU2.1–2.2.
+6. **WU2.6 — Reader:** reader pages and controls after detail/library
+   foundations.
+7. **WU2.7 — Cross-cutting parity:** localization, adaptive UI, accessibility,
+   About, shared behavior, and parity integration.
+
+Treat the formatter, native approval, and pruning improvements above as
+separate technical follow-ups within INK-276, with their own compatibility,
+security, retention, and acceptance gates. INK-276 implementation remains
+unstarted by this documentation-only delivery.

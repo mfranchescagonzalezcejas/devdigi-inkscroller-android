@@ -1,6 +1,6 @@
 # Android migration roadmap and acceptance gates
 
-Migration is documentation-only through WU0. Android status is **NOT STARTED** (not FAILED). WU1 cannot begin until the owner explicitly accepts this closeout. For source evidence see [baseline](flutter-baseline.md), [feature parity](feature-parity-matrix.md), [API inventory](api-contract-inventory.md), [design inventory](design-system-inventory.md), [test parity](test-parity-matrix.md), and [architecture proposal](../architecture/android-architecture-proposal.md).
+WU0 is historical. The owner-accepted WU1.7F/WU1.8 operational closeout is now recorded on develop baseline `dabefab2029c86a1d8398347b2f4d0002368072e`; see the WU1 closeout records for evidence. WU1-specific owner-validation items remain explicit in the native-foundation task. INK-276/WU2 remains a plan-only next step; implementation has not started. For source evidence see [baseline](flutter-baseline.md), [feature parity](feature-parity-matrix.md), [API inventory](api-contract-inventory.md), [design inventory](design-system-inventory.md), [test parity](test-parity-matrix.md), and [architecture proposal](../architecture/android-architecture-proposal.md).
 
 ## Work units
 

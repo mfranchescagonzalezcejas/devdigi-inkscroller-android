@@ -203,3 +203,30 @@ Jenkins read, job creation, build, status, or other remote operation occurred.
 Resolve the exact-tree documentation update through the protected gate, then
 refresh the one-shot candidate/tree/gate pins before another authorized run;
 do not bypass the clean-tree guard.
+
+## WU1.8 operational closeout — accepted evidence (2026-12-20)
+
+The later owner-accepted closeout supersedes the earlier blocked r3 preflight
+state above. MR !30 is integrated at develop baseline
+`dabefab2029c86a1d8398347b2f4d0002368072e`; source
+`106840539dc6fe2226a7df7426b723431d1fce0b` / tree
+`adb5ba84d59a8e15b6a8b7231c778838e9f15daa`. External pipeline #3223422273
+and Maintenance-MR-30 #1 both succeeded; the sealed proof records 227 Python
+tests and 28 JVM tests. The v2 dispatcher, historical enrollment pins,
+post-restart service identity (deployment manifest SHA-256
+`5094cb8add09269e61543dd53946e8d87964469e6df243635b83b1f2ebb62acf`), ordinary
+CI activation, and final SCM-indexing SUCCESS are owner-accepted evidence. No
+accepted build was repeated for this documentation closeout.
+
+MR !28 remains closed without merge; pipeline #3220690162 is terminal
+`canceled`, and the protected restore evidence passes. Historical build/job
+records are preserved and idle. The MR-28 Jenkins item was restored to its
+pre-maintenance enabled state but is excluded from discovery by the configured
+historical-IID filter; do not describe that item itself as disabled.
+
+Every eligible MR still requires a green pipeline and manual human review;
+automatic merges remain prohibited. The MR30 maintenance lane does not create
+a native approval rule. Mandatory Spotless/ktlint, native GitLab approval
+enforcement, and automatic-pruning improvements are deferred to INK-276. This
+document records the accepted operational result; the documentation-only
+closeout MR still needs its ordinary CI and manual review.

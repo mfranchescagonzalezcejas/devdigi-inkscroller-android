@@ -81,12 +81,24 @@ Latest authorization: “Autorizo completar WU1.7F y WU1.8 de forma autónoma, i
 
 Acceptance: preserve the exact MR30 source/target/tree and original commits. Treat the sealed MR30 attempt as a job-preparation failure unless a fresh Jenkins read proves otherwise; never launch a duplicate build. Wait for disabled Multibranch indexing and child jobs to be idle, then revalidate job absence and exact MR/pipeline identity before one maintenance run. Ensure the maintenance proof's suite counts match the trusted controller's post-deployment replay contract. Publish only through the pinned publisher identity with durable intent and terminal readback. Deploy without changing historical enrollment identities; reconcile MR !28 only through the trusted cancellation flow. Keep ordinary CI disabled, MR30 Draft, and INK-275 open until every deterministic and operational criterion passes. Record INK-276 from verified remaining work. Preserve accepted evidence and never repeat an uncertain POST.
 
+### S8 — Document accepted WU1.8 closeout and prepare INK-276
+
+> “Reconciliar exclusivamente la documentación de cierre WU1.8 con las evidencias existentes.”
+>
+> “Preparar una única entrega documental mediante rama y MR, utilizando el CI ordinario.”
+>
+> “Preparar el plan de inicio de INK-276 a partir de los contratos y roadmap existentes, sin implementar todavía funcionalidades.”
+>
+> “Mantener pipeline verde obligatorio, revisión humana manual y prohibición de merges automáticos.”
+
+Acceptance: reconcile only the WU1.8 closeout documentation from accepted evidence; use one documentation-only branch/MR based on the accepted develop baseline; preserve pipeline-green enforcement, manual review, and no automatic merges. Reuse the accepted maintenance/runtime evidence, do not repeat its build, and defer mandatory Spotless/ktlint, native GitLab approval enforcement, and automated pruning to INK-276. Prepare an INK-276/WU2 plan from the existing WU2.x roadmap; do not implement features or change issue state in this documentation delivery.
+
 ## Tasks
 
 - T1 — Reconcile v2 service identity, restart, independent credential/spool read, and host retention reserve. Route: inline/manual host probes. Status: complete with a historical-cause caveat; the separate read-only verifier and its tests are implemented, independent review resolved its unit-owner and changed-MainPID blockers, and the user-provided live read-only result passes UID status, proc-directory owner, exact arguments, MainPID lock, and stable PID/InvocationID checks (`RESTART_COUNT=0`). Prior evidence records the enabled service, successful restart, and independent reconnection/retention readback. The original `RUNTIME_UID` sample has no captured PID/UIDs, so its exact historical cause remains unknown; preserve the sealed evidence bundle and do not claim otherwise. Work-unit commit: `9daf9940fa262f2737c466099e1a45e33ffb4c76`.
 - T2 — Create a minimal docs-only canary branch and non-draft MR targeting `develop`; run the actual v2 SCM-binding and retention acceptance. MR !26 and MR !27 are closed unmerged with both branches/commits preserved. The valid MR-27 build succeeded with exact SCM binding; GitLab's required external status is success, and controller/host retention plus independent artifact replay passed. Jenkins folder is disabled and filter restored to `^MR-24$`.
-- T3 — Assess canary result, security controls, retention, GitLab policy, and ordinary-CI activation. Route: inline. Status: the committed MR30 candidate matches the source/tree and sealed patch hash; GitLab readback shows MR !30 open Draft with no head pipeline or pipeline records. Its sealed local quality gate is PASS (28 JVM tests, DEV compile/lint and artifacts); `test_runtime_identity.py` was not separately evidenced in that bundle, so this turn ran it directly: 13/13 PASS. The r2 maintenance attempt's sealed manifests verify. Exact failure: `create.groovy` stopped at its precondition because Multibranch `BranchIndexing` was still active and the child-job idle assertion was false. `MR30_JOB_ABSENT=PASS` was read immediately before; the failure occurred before `f.createProject`, and exit containment reported `MAINTENANCE_DISABLED_DRAINED=PASS`. No `Maintenance-MR-30` build was launched by this attempt; there is no `build.txt` or console output. `LAST_STAGE=maintenance_job_execution` is misleading: the failure was maintenance job preparation. The attempt also leaves a fixed per-SHA agent workspace; rerunning r2 unchanged will fail at `mkdir`, so the corrected procedure must use a unique attempt path or verify/reuse exact contents without overwrite. The prior MR25 successful run/publisher evidence belongs to another SHA and is not MR30 proof. Current Jenkins job state cannot be re-read in this runtime because SSH is denied; do not run the script until a fresh read confirms job absence and Multibranch/children are idle. The current local worktree now contains only ODD/QA documentation updates and no longer matches the original clean-tree preflight; the remote MR30 source/tree is unchanged. RDD remains off for this clone; native review is incomplete with no receipt/approval. MR !28 pipeline #3220690162 remains running as last observed, so no status POST, deployment, merge, or CI activation occurred. T3 remains partial pending permitted Jenkins access and legitimate publisher/readback.
-- T4 — Reconcile WU1.8 and prepare INK-276 follow-ups; update Jira only if the issue becomes accessible and only close INK-275 if all criteria are evidenced. Route: inline. Status: Jira previously returned unauthenticated access denied; no ticket was read or changed. INK-275 remains open. INK-276 draft scope remains the verified operational follow-ups: finish legitimate MR !28 cancellation/readback, deploy with enrollment identity preserved, verify persistent ordinary CI and retention, then reconcile ticket status when authenticated access is available.
+- T3 — Assess canary result, security controls, retention, GitLab policy, and ordinary-CI activation. Route: inline. Status: operational acceptance complete from owner-accepted evidence. MR !30 is integrated at `dabefab2029c86a1d8398347b2f4d0002368072e`; source `106840539dc6fe2226a7df7426b723431d1fce0b`/tree `adb5ba84d59a8e15b6a8b7231c778838e9f15daa`; pipeline #3223422273 SUCCESS. Maintenance-MR-30 #1 SUCCESS with 227 Python and 28 JVM tests; sealed proof and publication/merge/deployment/activation evidence were read back without rerunning the build. Dispatcher v2 persistence/restart, retained enrollment pins, MR !28 canceled and restored, ordinary CI/PeriodicFolderTrigger, and owner-accepted final SCM indexing SUCCESS are recorded. The accepted Jenkins readback also shows MR-28 was restored to its pre-maintenance enabled state but excluded from discovery by the historical-IID filter; do not call every historical MR item disabled. Mandatory native approval, Spotless/ktlint enforcement, and pruning remain INK-276 follow-ups. Risk: items 2, 3 and 5.
+- T4 — Reconcile WU1.8 closeout documents and prepare INK-276/WU2 from existing contracts/roadmap. Route: inline. Status: in progress; one documentation-only MR from accepted develop is pending its ordinary CI and manual human review. No source/runtime change, issue-state transition, INK-276 implementation, automatic merge, or repeated acceptance build is part of this delivery.
 
 ## Log
 
@@ -153,3 +165,41 @@ Acceptance: preserve the exact MR30 source/target/tree and original commits. Tre
 - L61 — Protected push of `c0888bde630dc9f539a5696a48990ad875bbe822` succeeded after the local hook required the configured branch ref rather than an explicit `HEAD:` refspec; the failed first attempt stopped before quality checks or remote mutation. Exact-tree gate passed for tree `6dc3071312e84e8617a9dd34b977ddf87f6e39ea`: Gitleaks/Python validators, 28 JVM tests, DEV lint/compile/APK/AndroidTest APK passed; Gradle reused 82/84 tasks. MR !30 readback confirms open Draft, source c0888bd, target `42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`, no head pipeline and no commit statuses. The corrected one-shot maintenance procedure was updated locally with the exact source/tree/gate, 11-path allowlist, suite tuple `(9,19,8,27,34,20,18,12,24,10,35)`, 227 proof count, unique agent workspace, stable idle-indexing wait, and accurate preparation/execution stage; `bash -n` and embedded `run.py` compilation passed. The procedure was not executed: Jenkins access is denied. Fresh GitLab read confirms MR !28 pipeline #3220690162 remains `running`, `finished_at=null`; no publisher POST, maintenance build, deploy, merge, Jira update or CI activation occurred. Device tests, live API tests and release were not run. Risk: items 2, 3 and 5; T3 remains partial.
 - L62 — User supplied a sealed read-only preflight from a separate shell: MR30 still matches source c0888bd/target `42e3c66576c99c65c1a84ebbaa3dccfaecd13f88`; Jenkins Multibranch is disabled with no indexing/triggers, child jobs are idle, and `Maintenance-MR-30` is absent. The supplied maintenance-script digest matches the locally edited r3 contents, and `bash -n` passes. This is a user-provided snapshot, not an execution receipt or three-read stability proof. The current agent runtime still denies SSH/jenkins-cli execution; no maintenance job/build was created here. Fresh MR !28 pipeline #3220690162 remains `running` with no finish time. No status publication, deploy, merge, Jira change or CI activation occurred. T3 remains partial pending a permitted execution route and publisher readback.
 - L63 — The user ran the one-shot r3 procedure once from an authorized shell. Its sealed result reports `LAST_STAGE=preflight`, `SCRIPT_EXIT=1`, `MAINTENANCE_JOB_CONTAINMENT=NOT_NEEDED`, `MAINTENANCE_GATE=NO`; `SHA256SUMS` verifies and the evidence directory contains only `result.txt` and its seal. The `OLD_JOB_PIN` check passes, but `git status --porcelain` fails because the post-push QA/ODD notes are locally modified; the script stops before Jenkins/GitLab probes or any job creation. No remote mutation/build/status occurred. Do not relax the clean-tree guard. The two doc notes now need a protected exact-tree commit/push and the one-shot SHA/tree/gate constants refreshed before another attempt. Current agent runtime still denies SSH; this user-run preflight is not a maintenance receipt. T3 remains partial.
+- L64 — 2026-12-20 user request, verbatim:
+
+> Finalizar WU1.8 / INK-275 de DevDigi InkScroller Android.
+>
+> Baseline aceptada de develop:
+>
+> dabefab2029c86a1d8398347b2f4d0002368072e
+>
+> Evidencias operativas aceptadas:
+> - MR !30 integrado, rama y commits conservados.
+> - Pipeline 3223422273 SUCCESS.
+> - 227 tests Python y 28 JVM.
+> - Dispatcher v2 desplegado, persistente y verificado tras reinicio del servicio.
+> - MR !28 reconciliado como canceled.
+> - CI ordinario habilitado permanentemente.
+> - Indexación SCM final SUCCESS.
+> - PeriodicFolderTrigger activo.
+> - MRs históricas deshabilitadas y conservadas.
+> - Sin builds históricos activos ni en cola.
+>
+> La owner ha autorizado separar como seguimiento técnico:
+> - Formatter obligatorio Spotless/ktlint.
+> - Aprobación nativa obligatoria de GitLab.
+> - Mejoras de pruning automático.
+>
+> Mantener pipeline verde obligatorio, revisión humana manual y prohibición de merges automáticos.
+>
+> Tareas:
+> 1. Revisar docs/ci.md, docs/qa/quality-gates.md, odd/tasks/wu1-7f-v2-closeout.md y odd/tasks/wu1-native-foundation.md.
+> 2. Reconciliar exclusivamente la documentación de cierre WU1.8 con las evidencias existentes.
+> 3. Preparar una única entrega documental mediante rama y MR, utilizando el CI ordinario.
+> 4. Preparar el plan de inicio de INK-276 a partir de los contratos y roadmap existentes, sin implementar todavía funcionalidades.
+> 5. Entregar resumen de aceptación, archivos modificados, MR y pendientes técnicos.
+>
+> No repetir builds de aceptación, no modificar runtime, Jenkins, credenciales, Music ni PROD. No crear releases. No realizar merges automáticos. RDD permanece deshabilitado exclusivamente en este clon.
+>
+> Priorizar eficiencia, reutilizar evidencias y evitar nuevas auditorías generales.
+- L65 — Read-only reconciliation confirmed MR !30 merged as `dabefab2029c86a1d8398347b2f4d0002368072e` from source `106840539dc6fe2226a7df7426b723431d1fce0b`/tree `adb5ba84d59a8e15b6a8b7231c778838e9f15daa`; pipeline #3223422273 is SUCCESS and the branch/commits remain. The sealed Maintenance-MR-30 #1 proof binds 227 Python/28 JVM and the publisher readback. MR !28 is closed/unmerged, pipeline #3220690162 and its external status are canceled; restoration passed. Runtime/deployment and ordinary-activation evidence is sealed. The ordinary-activation file also retains an intermediate readback with `INDEX_BUILDING=true`; the final SCM-indexing SUCCESS is the newer owner-accepted result. The Jenkins MR-28 item was restored to its pre-maintenance enabled state while excluded by the source filter; historical builds are retained and idle. WU1.4 owner-validation entries in the native-foundation record remain unchanged; this documentation MR does not claim full INK-275 issue-state closure. No accepted build/test was rerun.

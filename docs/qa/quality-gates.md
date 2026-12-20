@@ -1,5 +1,25 @@
 # WU1.7 — ordinary development quality gates
 
+## Current operational status — WU1.8 closeout
+
+The owner-accepted closeout is on develop baseline
+`dabefab2029c86a1d8398347b2f4d0002368072e`: MR !30 is integrated and its
+external pipeline #3223422273 passed. The sealed Maintenance-MR-30 #1 proof
+records 227 Python tests and 28 JVM tests; no accepted build was repeated.
+The v2 dispatcher is deployed and verified persistent after restart, MR !28
+is terminal `canceled` with its restoration completed, ordinary CI and the
+periodic folder trigger are enabled, and the final SCM-indexing result is
+owner-accepted as `SUCCESS`. Historical MR jobs/builds remain preserved and
+idle; MR-28 was restored to its pre-maintenance enabled state but is excluded
+from discovery by the configured historical-IID filter.
+
+The ordinary pipeline must stay green, human review remains manual, and
+automatic merges are prohibited. The sections below are historical WU1.7C–D
+planning/acceptance snapshots. Mandatory Spotless/ktlint, native GitLab approval
+enforcement, and automatic pruning are deferred technical follow-ups for
+INK-276; this closeout does not implement them or claim that a native approval
+rule is currently enforced.
+
 ## Local entry point
 
 Run `tools/validate` on an owner-reviewed, clean or fully staged source candidate.
@@ -33,7 +53,10 @@ Keep the two temporary DesignSystemPreview scroll tests until real feature tests
 replace their coverage. No repetitive manual preview validation is required for
 non-UI changes.
 
-## Jenkins adoption (not deployed)
+## Historical Jenkins adoption plan (pre-WU1.8)
+
+The following adoption notes describe the pre-WU1.8 state and are retained as
+history. Use the current operational status above for the accepted deployment.
 
 Reuse the controller/agent architecture from DevDigi Music, not its release
 promotion or signing implementation. GitLab is authoritative; GitHub is a mirror.
