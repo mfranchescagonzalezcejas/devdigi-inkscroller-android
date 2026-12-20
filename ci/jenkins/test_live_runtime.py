@@ -10,6 +10,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import retry_authorization
 from evidence_intake import export_evidence
 from evidence_transport import stage_payload
 from live_runtime import (DockerSpool, Runtime, request_identity, name_for, match_selected,
@@ -40,6 +41,11 @@ class Spool:
 
 class RuntimeTest(unittest.TestCase):
     def setUp(self):
+        # The offline worker UID need not have an NSS entry. Keep the real
+        # issuer checks and filesystem ownership checks, but supply a test name.
+        self.issuer_lookup = self.enterContext(patch.object(
+            retry_authorization, 'pwd', SimpleNamespace(getpwuid=lambda uid:
+                SimpleNamespace(pw_name='fixture-owner'))))
         # Synthetic dispatcher tests must not depend on the sandbox tmpfs size.
         self.disk_usage=self.enterContext(patch('live_runtime.shutil.disk_usage',
                                                return_value=SimpleNamespace(free=2*MIN_FREE)))
@@ -69,6 +75,253 @@ class RuntimeTest(unittest.TestCase):
         self.runtime.observe(self.name)
         self.assertEqual(len(self.s.calls),2)
         return self.s.calls[-1][1]['state']
+    def finish_previous_attempt(self,result='ABORTED'):
+        old=self.b
+        self.runtime.dispatch(self.name)
+        self.assertEqual(self.complete(result),'canceled')
+        with self.runtime.coordinator.journal.locked(old) as path:
+            previous=self.runtime.coordinator.journal.load(path,old)[-1]
+        return previous
+    def prepare_next_build(self,target=None):
+        old=self.b
+        b=replace(old,build_number=old.build_number+1,
+                  identity=replace(old.identity,target=target or old.identity.target))
+        queue_id=self.f.read.data['queueId']+1
+        timestamp=self.f.read.data['timestamp']+1
+        self.b=b; self.name=name_for(b)
+        self.request=dict(iid=b.identity.iid,build=b.build_number,job=b.job,url=b.url,
+                          queue_id=queue_id,timestamp=timestamp,agent='victus-android',
+                          selected_source=b.identity.source,selected_target=b.identity.target)
+        self.f.read.data.update(number=b.build_number,url=b.url,queueId=queue_id,
+                                timestamp=timestamp,building=True,result=None)
+        self.spool.write(self.name,'request.json',encoded(self.request))
+        return b
+    def issue_retry_authorization(self,b,previous):
+        store=self.runtime.retry_authorizations
+        return store.issue(b,previous,
+                           confirmation=store.confirmation_phrase(b,previous))
+    def test_retry_first_attempt_preserves_dispatch_contract(self):
+        starts=[]; original=self.runtime.coordinator.start
+        def capture(b,**kwargs):
+            starts.append(kwargs)
+            return original(b,**kwargs)
+        self.runtime.coordinator.start=capture
+        self.runtime.dispatch(self.name)
+        self.assertEqual(starts,[{}])
+        self.assertEqual(len(self.s.calls),1)
+        self.assertEqual(self.s.calls[0][1]['state'],'running')
+        self.assertEqual(set(json.loads(self.spool.read(self.name,'dispatch.json'))),
+                         {'binding','enrollment','metadata'})
+        self.assertFalse(self.runtime.retry_authorizations.authorization_root.exists())
+    def test_retry_authorized_uses_existing_coordinator_retry(self):
+        previous=self.finish_previous_attempt()
+        b=self.prepare_next_build()
+        authorization=self.issue_retry_authorization(b,previous)
+        starts=[]; original=self.runtime.coordinator.start
+        def capture(binding,**kwargs):
+            starts.append((binding,kwargs))
+            return original(binding,**kwargs)
+        self.runtime.coordinator.start=capture
+        self.runtime.dispatch(self.name)
+        self.assertEqual(starts,[(b,{'retry':True})])
+        self.assertEqual(len(self.s.calls),3)
+        self.assertEqual(self.s.calls[-1][1]['state'],'running')
+        self.assertEqual(self.s.calls[-1][1]['pipeline_id'],'7')
+        self.assertEqual(self.s.jobs[0]['status'],'canceled')
+        self.assertGreater(self.s.jobs[-1]['id'],self.s.jobs[0]['id'])
+        dispatch=json.loads(self.spool.read(self.name,'dispatch.json'))
+        self.assertEqual(set(dispatch),{'binding','enrollment','metadata'})
+        self.assertTrue(self.runtime.retry_authorizations.is_consumed(
+            authorization['authorization_id']))
+        audit=self.runtime.retry_authorizations.read_consumed(
+            authorization['authorization_id'])
+        self.assertEqual(audit['candidate']['source_sha'],b.identity.source)
+        self.assertEqual(audit['candidate']['target_sha'],b.identity.target)
+        self.assertEqual(audit['consumed_binding'],b.exact())
+        self.assertEqual(audit['previous']['pipeline_id'],7)
+        self.assertFalse(self.runtime.retry_authorizations.pending_path(
+            authorization['authorization_id']).exists())
+    def test_retry_owner_operation_binds_latest_terminal_journal(self):
+        previous=self.finish_previous_attempt()
+        b=self.prepare_next_build(target='d'*40)
+        store=self.runtime.retry_authorizations
+        journal=self.runtime.coordinator.journal
+        candidate,prior=store.preview_from_journal(
+            journal,project=b.identity.project,mr=b.identity.iid,
+            source_sha=b.identity.source,ref=b.ref,target_sha=b.identity.target,
+            build_number=b.build_number)
+        self.assertEqual(candidate,b)
+        self.assertEqual(prior['job_id'],previous['job_id'])
+        authorization=store.issue_from_journal(
+            journal,project=b.identity.project,mr=b.identity.iid,
+            source_sha=b.identity.source,ref=b.ref,target_sha=b.identity.target,
+            build_number=b.build_number,
+            confirmation=store.confirmation_phrase(candidate,previous))
+        self.assertEqual(authorization['previous']['pipeline_id'],7)
+    def test_retry_without_owner_authorization_posts_nothing(self):
+        previous=self.finish_previous_attempt()
+        self.prepare_next_build()
+        starts=[]; original=self.runtime.coordinator.start
+        def capture(b,**kwargs):
+            starts.append(kwargs)
+            return original(b,**kwargs)
+        self.runtime.coordinator.start=capture
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(starts,[])
+        self.assertEqual(len(self.s.calls),2)
+        self.assertEqual(previous['phase'],'terminal')
+        self.assertEqual(self.s.jobs[0]['status'],'canceled')
+    def test_retry_pending_attempt_is_not_authorized(self):
+        self.runtime.dispatch(self.name)
+        with self.runtime.coordinator.journal.locked(self.b) as path:
+            pending=self.runtime.coordinator.journal.load(path,self.b)[-1]
+        b=self.prepare_next_build()
+        with self.assertRaises(Rejected): self.issue_retry_authorization(b,pending)
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),1)
+        self.assertEqual(self.s.jobs[0]['status'],'running')
+    def test_retry_wrong_authorization_identity_posts_nothing(self):
+        previous=self.finish_previous_attempt()
+        b=self.prepare_next_build()
+        wrong=replace(b,identity=replace(b.identity,target='e'*40))
+        self.issue_retry_authorization(wrong,previous)
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),2)
+        self.assertEqual(self.s.jobs[0]['status'],'canceled')
+    def test_retry_authorization_replay_is_rejected(self):
+        previous=self.finish_previous_attempt()
+        b=self.prepare_next_build()
+        authorization=self.issue_retry_authorization(b,previous)
+        self.runtime.dispatch(self.name)
+        with self.assertRaises(Rejected):
+            self.runtime.retry_authorizations.consume(b,previous)
+        self.assertTrue(self.runtime.retry_authorizations.is_consumed(
+            authorization['authorization_id']))
+        self.assertEqual(len(self.s.calls),3)
+    def test_retry_authorization_competing_consumer_is_blocked(self):
+        previous=self.finish_previous_attempt(); b=self.prepare_next_build()
+        store=self.runtime.retry_authorizations
+        authorization=self.issue_retry_authorization(b,previous)
+        with store._locked():
+            with self.assertRaises(Rejected): store.consume(b,previous)
+        self.assertFalse(store.is_consumed(authorization['authorization_id']))
+        self.assertTrue(store.pending_path(authorization['authorization_id']).exists())
+        self.assertEqual(len(self.s.calls),2)
+    def test_retry_altered_remote_history_posts_nothing(self):
+        previous=self.finish_previous_attempt()
+        b=self.prepare_next_build()
+        authorization=self.issue_retry_authorization(b,previous)
+        self.s.jobs[0]['status']='failed'
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),2)
+        self.assertTrue(self.runtime.retry_authorizations.is_consumed(
+            authorization['authorization_id']))
+    def test_retry_stale_target_posts_nothing(self):
+        previous=self.finish_previous_attempt()
+        b=self.prepare_next_build()
+        authorization=self.issue_retry_authorization(b,previous)
+        self.s.target='f'*40
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),2)
+        self.assertTrue(self.runtime.retry_authorizations.is_consumed(
+            authorization['authorization_id']))
+    def test_retry_uncertain_post_is_recovered_without_repost(self):
+        previous=self.finish_previous_attempt()
+        b=self.prepare_next_build()
+        authorization=self.issue_retry_authorization(b,previous)
+        self.s.fail='after'
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(len(self.s.calls),3)
+        self.assertTrue(self.runtime.retry_authorizations.is_consumed(
+            authorization['authorization_id']))
+        self.s.fail=None
+        self.assertEqual(self.runtime.coordinator.recover(b)['phase'],'running')
+        self.assertEqual(len(self.s.calls),3)
+    def test_retry_request_cannot_supply_authorization(self):
+        self.spool.data[self.name,'request.json']=encoded(
+            self.request|{'retry_authorization':{'approved':True}})
+        with self.assertRaises(Rejected): self.runtime.dispatch(self.name)
+        self.assertEqual(self.s.calls,[])
+    def test_owner_retry_issuer_requires_an_interactive_terminal(self):
+        from types import SimpleNamespace
+        import retry_authorization
+        args=['issue','--mr',str(self.b.identity.iid),
+              '--source-sha',self.b.identity.source,'--ref',self.b.ref,
+              '--target-sha',self.b.identity.target,
+              '--build-number',str(self.b.build_number+1)]
+        with patch('retry_authorization.sys.stdin',
+                   SimpleNamespace(isatty=lambda:False)), \
+             patch('retry_authorization._trusted_deployment') as trusted:
+            with self.assertRaises(Rejected): retry_authorization.main(args)
+            trusted.assert_not_called()
+    def test_retry_authorization_requires_exact_owner_confirmation(self):
+        previous=self.finish_previous_attempt(); b=self.prepare_next_build()
+        store=self.runtime.retry_authorizations
+        with self.assertRaises(Rejected): store.issue(b,previous,confirmation='yes')
+        self.assertFalse(store.authorization_root.exists())
+    def test_retry_authorization_expiry_is_enforced(self):
+        previous=self.finish_previous_attempt(); b=self.prepare_next_build()
+        store=self.runtime.retry_authorizations
+        authorization=store.issue(b,previous,
+                                  confirmation=store.confirmation_phrase(b,previous),now=1000)
+        with self.assertRaises(Rejected): store.consume(b,previous,now=authorization['expires_at'])
+        self.assertFalse(store.is_consumed(authorization['authorization_id']))
+    def test_retry_authorization_issuer_mismatch_is_rejected(self):
+        import json
+        previous=self.finish_previous_attempt(); b=self.prepare_next_build()
+        store=self.runtime.retry_authorizations
+        authorization=store.issue(b,previous,
+                                  confirmation=store.confirmation_phrase(b,previous))
+        path=store.pending_path(authorization['authorization_id'])
+        original=path.read_bytes()
+        with patch.object(self.issuer_lookup, 'getpwuid', side_effect=KeyError):
+            with self.assertRaisesRegex(Rejected, 'owner host identity unavailable'):
+                store.consume(b,previous)
+        self.assertEqual(path.read_bytes(),original)
+        self.assertFalse(store.is_consumed(authorization['authorization_id']))
+        self.assertEqual(len(self.s.calls),2)
+        data=json.loads(path.read_text())
+        data['issuer']['uid']+=1
+        path.write_text(json.dumps(data,sort_keys=True,separators=(',',':'))+'\n')
+        path.chmod(0o600)
+        with self.assertRaises(Rejected): store.consume(b,previous)
+        self.assertFalse(store.is_consumed(authorization['authorization_id']))
+    def test_retry_authorization_binds_previous_pipeline_and_job(self):
+        import json
+        previous=self.finish_previous_attempt(); b=self.prepare_next_build()
+        store=self.runtime.retry_authorizations
+        authorization=store.issue(b,previous,
+                                  confirmation=store.confirmation_phrase(b,previous))
+        path=store.pending_path(authorization['authorization_id'])
+        data=json.loads(path.read_text())
+        data['previous']['pipeline_id']+=1
+        data['previous']['job_id']+=1
+        path.write_text(json.dumps(data,sort_keys=True,separators=(',',':'))+'\n')
+        path.chmod(0o600)
+        with self.assertRaises(Rejected): store.consume(b,previous)
+        self.assertFalse(store.is_consumed(authorization['authorization_id']))
+    def test_retry_authorization_nonprivate_record_is_rejected(self):
+        previous=self.finish_previous_attempt(); b=self.prepare_next_build()
+        store=self.runtime.retry_authorizations
+        authorization=store.issue(b,previous,
+                                  confirmation=store.confirmation_phrase(b,previous))
+        store.pending_path(authorization['authorization_id']).chmod(0o644)
+        with self.assertRaises(Rejected): store.consume(b,previous)
+        self.assertFalse(store.is_consumed(authorization['authorization_id']))
+    def test_retry_authorization_cannot_be_issued_twice_for_one_build(self):
+        previous=self.finish_previous_attempt(); b=self.prepare_next_build()
+        store=self.runtime.retry_authorizations
+        old_build=previous['binding']['build_number']
+        with self.assertRaises(Rejected):
+            store.issue(replace(b,build_number=old_build),previous,
+                        confirmation=store.confirmation_phrase(
+                            replace(b,build_number=old_build),previous))
+        store.issue(b,previous,confirmation=store.confirmation_phrase(b,previous))
+        with self.assertRaises(Rejected):
+            store.issue(b,previous,confirmation=store.confirmation_phrase(b,previous))
+        later=replace(b,build_number=b.build_number+1)
+        with self.assertRaises(Rejected):
+            store.issue(later,previous,confirmation=store.confirmation_phrase(later,previous))
     def test_success(self):
         self.runtime.dispatch(self.name); self.send('pass'); self.runtime.progress(self.name)
         self.assertIsNotNone(self.spool.read(self.name,'intake.ok')); self.assertEqual(self.complete('SUCCESS'),'success')
@@ -188,6 +441,34 @@ class EnrollmentPinRegistryTest(unittest.TestCase):
         registry=json.dumps({'schema':1,'historical_deployment_sha256s':[old_pin]},sort_keys=True,separators=(',',':')).encode()+b'\n'
         current_pin=self.seal(current,{'live_runtime.py':b'new trusted runtime\n','enrollment-pins.json':registry})
         self.assertEqual(load_historical_enrollment_pins(current,current_pin),frozenset({old_pin}))
+
+    def test_extracts_historical_suite_counts_only_from_pinned_controller(self):
+        old=self.store/('b'*40); old.mkdir(mode=0o700)
+        old_suites=(1,2,3,4,5,6,7,8,9,10,11)
+        source=('SUITES = '+repr(old_suites)+'\n').encode('ascii')
+        (old/'ci'/'jenkins').mkdir(mode=0o700,parents=True)
+        old_pin=self.seal(old,{'ci/jenkins/controller_authority.py':source})
+        current=self.store/('c'*40); current.mkdir(mode=0o700)
+        registry=json.dumps({'schema':1,'historical_deployment_sha256s':[old_pin]},
+                            sort_keys=True,separators=(',',':')).encode()+b'\n'
+        current_pin=self.seal(current,{'live_runtime.py':b'current runtime\n',
+                                       'enrollment-pins.json':registry})
+        accepted,suites=load_historical_enrollment_pins(
+            current,current_pin,include_suites=True)
+        self.assertEqual(accepted,frozenset({old_pin}))
+        self.assertEqual(suites,{old_pin:old_suites})
+
+        legacy=self.store/('d'*40); legacy.mkdir(mode=0o700)
+        legacy_pin=self.seal(legacy,{'live_runtime.py':b'no pinned suite contract\n'})
+        current_without_suite=self.store/('e'*40); current_without_suite.mkdir(mode=0o700)
+        registry=json.dumps({'schema':1,'historical_deployment_sha256s':[legacy_pin]},
+                            sort_keys=True,separators=(',',':')).encode()+b'\n'
+        current_pin=self.seal(current_without_suite,
+                              {'live_runtime.py':b'current runtime\n',
+                               'enrollment-pins.json':registry})
+        with self.assertRaises(Rejected):
+            load_historical_enrollment_pins(
+                current_without_suite,current_pin,include_suites=True)
 
     def test_current_only_package_without_registry_is_backward_compatible(self):
         current=self.store/('c'*40); current.mkdir(mode=0o700)

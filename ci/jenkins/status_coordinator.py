@@ -8,10 +8,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import tempfile
 
-from mr_contract import Identity, Rejected, require, strict_json
+from mr_contract import BRANCH, Identity, Rejected, require, strict_json
 from status_contract import (Binding, TERMINAL, active, authorize, authorize_stale_target_cancel,
                              begin, controller, fields, inventory, positive, terminal)
 
@@ -48,8 +49,36 @@ class Journal:
                 'journal root must be canonical')
         private(self.root, True)
 
+    @staticmethod
+    def lineage_filename(project, source, ref):
+        require(positive(project) and isinstance(source, str) and
+                re.fullmatch(r'[0-9a-f]{40}', source) is not None and
+                isinstance(ref, str) and BRANCH.fullmatch(ref) is not None,
+                'journal lineage identity')
+        key = hashlib.sha256(encoded([project,source,ref])).hexdigest()
+        return key+'.json'
+
+    def lineage_path(self, project, source, ref):
+        return self.root/self.lineage_filename(project,source,ref)
+
+    def load_latest_lineage(self, project, iid, source, ref):
+        """Return the validated latest binding and journal for an owner-selected lineage."""
+        with self.lineage_locked(project,source,ref) as path:
+            require(path.exists() and not path.is_symlink(),
+                    'retry journal unavailable')
+            private(path)
+            data = strict_json(path)
+            require(isinstance(data,dict) and isinstance(data.get('attempts'),list) and
+                    data['attempts'], 'retry journal attempts unavailable')
+            last_binding = restore_binding(data['attempts'][-1].get('binding'))
+            require((last_binding.identity.project,last_binding.identity.iid,
+                     last_binding.identity.source,last_binding.ref) ==
+                    (project,iid,source,ref), 'retry journal lineage mismatch')
+            rows = self.load(path,last_binding)
+            return last_binding,rows
+
     @contextmanager
-    def locked(self, binding):
+    def lineage_locked(self, project, source, ref):
         private(self.root, True)
         fd = os.open(self.root/'project.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
         with os.fdopen(fd, 'rb+') as lock:
@@ -58,8 +87,12 @@ class Journal:
                     not info.st_mode & 0o077 and info.st_nlink == 1, 'unsafe project lock')
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             # Same source/ref must never acquire two independent histories, even across MR IDs.
-            key = hashlib.sha256(encoded([binding.identity.project, binding.identity.source, binding.ref])).hexdigest()
-            yield self.root/(key+'.json')
+            yield self.lineage_path(project,source,ref)
+
+    @contextmanager
+    def locked(self, binding):
+        with self.lineage_locked(binding.identity.project,binding.identity.source,binding.ref) as path:
+            yield path
 
     def load(self, path, binding):
         if not path.exists() and not path.is_symlink():

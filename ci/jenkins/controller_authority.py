@@ -15,7 +15,7 @@ from status_contract import Binding, GATES, NoRedirect, controller, positive, un
 from status_coordinator import private
 
 # Pinned by the reviewed deployment; test suite additions require explicit revision.
-SUITES = (9,19,8,27,34,20,18,12,24,10,35)
+SUITES = (9,19,8,27,34,20,18,12,24,10,55)
 
 
 def sha256(value):
@@ -52,7 +52,8 @@ class ControllerAuthority:
     record bound to that enrollment. Neither file is supplied by candidate code.
     This adapter validates contents, not the as-yet undeployed intake transport.
     """
-    def __init__(self, root, reader, deployment_sha256, accepted_deployments=()):
+    def __init__(self, root, reader, deployment_sha256, accepted_deployments=(),
+                 historical_suites=None):
         self.root=Path(root)
         require(self.root.is_absolute() and self.root.resolve(strict=True)==self.root,'controller root')
         private(self.root,True)
@@ -61,7 +62,14 @@ class ControllerAuthority:
                 len(accepted_deployments)<=128 and
                 all(sha256(pin) for pin in accepted_deployments),'historical deployment pins')
         self.reader,self.deployment=reader,deployment_sha256
-        self.accepted_deployments=frozenset(accepted_deployments)|{deployment_sha256}
+        accepted=frozenset(accepted_deployments)|{deployment_sha256}
+        suites=dict(historical_suites or {})
+        require(all(sha256(pin) and pin in accepted and pin != deployment_sha256 and
+                    isinstance(counts,tuple) and len(counts)==len(SUITES) and
+                    all(positive(count) for count in counts)
+                    for pin,counts in suites.items()), 'historical suite contracts')
+        self.accepted_deployments=accepted
+        self.historical_suites=suites
 
     def enrollment(self,b):
         private(self.root,True)
@@ -109,7 +117,11 @@ class ControllerAuthority:
             require(digest(read_at(fd,name,MIB))==intake['receipt_sha256'],'receipt pin mismatch')
         with tempfile.TemporaryDirectory(prefix='replay-',dir=run) as tmp:
             destination=Path(tmp)/'verified'
-            result=(verify_success(source,b.identity,destination,SUITES) if success
+            suites=(SUITES if enrollment['deployment_sha256']==self.deployment else
+                    self.historical_suites.get(enrollment['deployment_sha256']))
+            require(not success or suites is not None,
+                    'historical suite contract unavailable')
+            result=(verify_success(source,b.identity,destination,suites) if success
                     else verify_failure(source,b.identity,destination))
         require(result['manifest_sha256']==intake['manifest_sha256'],'intake manifest mismatch')
         require(self.record(b)==record,'build changed during evidence verification')

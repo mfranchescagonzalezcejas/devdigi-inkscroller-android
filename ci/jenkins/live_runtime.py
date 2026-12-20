@@ -4,6 +4,7 @@ Controller spool is private to Jenkins; host Docker access is trusted (root-equi
 No service installation or job activation occurs by importing this module.
 """
 import argparse
+import ast
 import base64
 import hashlib
 import ipaddress
@@ -28,6 +29,7 @@ from evidence_transport import PLAN_LIMIT, receive_evidence
 from mr_contract import PROJECT, REPO, MIB, git, require, strict_json
 from status_contract import BUILD_ROOT, JOB_ROOT, OWNER, NoRedirect, StatusReader, StatusTransport, active, positive, unique
 from status_coordinator import Coordinator, Journal, encoded, private, restore_binding
+from retry_authorization import RetryAuthorizationStore
 
 RUN = re.compile(r'MR-([1-9][0-9]{0,8})-([1-9][0-9]{0,8})\Z')
 HOST = Path.home()/'.devdigi-inkscroller-ci'
@@ -78,7 +80,7 @@ def verify_retained_manifest_paths(root, raw):
         secure_path(target)
 
 
-def load_historical_enrollment_pins(deployment_root,current_pin):
+def load_historical_enrollment_pins(deployment_root,current_pin,*,include_suites=False):
     """Load only explicitly manifest-pinned history from retained deployments."""
     require(isinstance(current_pin,str) and re.fullmatch(r'[a-f0-9]{64}',current_pin),
             'current deployment pin')
@@ -92,7 +94,7 @@ def load_historical_enrollment_pins(deployment_root,current_pin):
              if line.endswith('  enrollment-pins.json')]
     if not registry.exists() and not registry.is_symlink():
         require(not entries,'history registry manifest entry missing')
-        return frozenset()
+        return (frozenset(),{}) if include_suites else frozenset()
     secure_path(registry)
     registry_bytes=registry.read_bytes()
     expected=f'{hashlib.sha256(registry_bytes).hexdigest()}  enrollment-pins.json'
@@ -106,12 +108,12 @@ def load_historical_enrollment_pins(deployment_root,current_pin):
             all(isinstance(pin,str) and re.fullmatch(r'[a-f0-9]{64}',pin) for pin in pins),
             'history registry pins')
     if not pins:
-        return ()
+        return (frozenset(),{}) if include_suites else ()
 
     store=secure_path(root.parent,True)
     children=sorted(store.iterdir(),key=lambda path:path.name)
     require(len(children)<=256,'deployment history inventory limit')
-    available=set()
+    available=set(); suite_counts={}
     for candidate in children:
         if candidate==root or candidate.is_symlink() or not candidate.is_dir():
             continue
@@ -131,8 +133,41 @@ def load_historical_enrollment_pins(deployment_root,current_pin):
                               stderr=subprocess.DEVNULL,timeout=60,check=False)
         require(result.returncode==0,'historical deployment manifest invalid')
         available.add(pin)
+        if include_suites:
+            manifest_names={line.split('  ',1)[1] for line in
+                            candidate_manifest.read_text(encoding='ascii').splitlines()}
+            relative='ci/jenkins/controller_authority.py'
+            require(relative in manifest_names,'historical suite source not manifest-pinned')
+            suite_counts[pin]=historical_suite_tuple(secure_path(candidate/relative))
     require(available==set(pins),'historical deployment manifest unavailable')
-    return frozenset(pins)
+    require(not include_suites or set(suite_counts)==set(pins),
+            'historical suite contract inventory')
+    return (frozenset(pins),suite_counts) if include_suites else frozenset(pins)
+
+
+def historical_suite_tuple(source):
+    """Read a literal suite contract without executing historical Python code."""
+    try:
+        tree=ast.parse(source.read_text(encoding='utf-8'),filename=str(source))
+    except (OSError,UnicodeError,SyntaxError) as exc:
+        raise ValueError('historical suite contract unavailable') from exc
+    values=[]
+    for node in tree.body:
+        if isinstance(node,ast.Assign) and any(
+                isinstance(target,ast.Name) and target.id=='SUITES'
+                for target in node.targets):
+            values.append(node.value)
+        elif isinstance(node,ast.AnnAssign) and isinstance(node.target,ast.Name) and node.target.id=='SUITES':
+            values.append(node.value)
+    require(len(values)==1,'historical suite contract shape')
+    try:
+        counts=ast.literal_eval(values[0])
+    except (ValueError,TypeError) as exc:
+        raise ValueError('historical suite contract literal') from exc
+    require(isinstance(counts,tuple) and len(counts)==11 and
+            all(type(count) is int and count>0 for count in counts),
+            'historical suite contract counts')
+    return counts
 
 
 def request_identity(name, data):
@@ -220,11 +255,13 @@ class DockerSpool:
 
 class Runtime:
     def __init__(self,root,spool,reader,discovery,publisher,build_reader,pin,select=discover,
-                 accepted_deployments=()):
+                 accepted_deployments=(),historical_suites=()):
         self.root=secure_path(root,True); self.spool=spool; self.reader=reader; self.discovery=discovery; self.select=select
         self.authority=ControllerAuthority(self.root/'authority',build_reader,pin,
-                                           accepted_deployments=accepted_deployments)
+                                           accepted_deployments=accepted_deployments,
+                                           historical_suites=historical_suites)
         self.journal=Journal(self.root/'journal'); self.coordinator=Coordinator(self.journal,reader,publisher,self.authority)
+        self.retry_authorizations=RetryAuthorizationStore(self.root)
         self.claims=secure_path(self.root/'claims',True); self.keys={}
     def block(self,name):
         self.keys.pop(name,None); self.spool.retire_key(name)
@@ -240,9 +277,20 @@ class Runtime:
         b,mr=self.select(self.reader,self.discovery,self.authority.reader,name,req,self.root)
         require(name_for(b)==name,'selected build mismatch')
         match_selected(req,b.identity.source,b.identity.target)
+        with self.journal.lineage_locked(b.identity.project,b.identity.source,b.ref) as path:
+            rows=self.journal.load(path,b)
+        retry=bool(rows)
+        if retry:
+            # Only a host-private owner permit can select the existing retry path.
+            # It is durably consumed before enrollment; Coordinator.start repeats
+            # all journal, remote-history, identity and build-order checks.
+            self.retry_authorizations.consume(b,rows[-1])
         e=enroll(self.authority.root,b,self.authority.reader,self.authority.deployment)
         require(e['queue_id']==req['queue_id'] and e['timestamp']==req['timestamp'],'enrollment request mismatch')
-        self.coordinator.start(b)
+        if retry:
+            self.coordinator.start(b,retry=True)
+        else:
+            self.coordinator.start(b)
         self.spool.write(name,'dispatch.json',encoded(dict(binding=b.exact(),enrollment=e,metadata=mr)))
         print(f'DISPATCH_RUNNING={name}',flush=True)
     def binding(self,name):
@@ -380,13 +428,15 @@ def main():
     require(args.root==HOST/'runtime-v2','unexpected runtime root')
     manifest=Path(__file__).resolve().parents[2]/'SHA256SUMS'
     require(hashlib.sha256(manifest.read_bytes()).hexdigest()==args.pin,'deployment manifest pin changed')
-    accepted_deployments=load_historical_enrollment_pins(manifest.parent,args.pin)
+    accepted_deployments,historical_suites=load_historical_enrollment_pins(
+        manifest.parent,args.pin,include_suites=True)
     stage=secure_path(HOST/'credentials-staging-v1',True)
     cid,build_reader=internal_reader(token(stage/'jenkins-reader.token'))
     publisher=token(stage/'publisher.token'); discovery=StatusReader(token(stage/'discovery.token')); reader=StatusReader(publisher)
     require(discovery.current_user().get('id')==DISCOVERY and reader.current_user().get('id')==PUBLISHER,'GitLab account mismatch')
     runtime=Runtime(args.root,DockerSpool(cid),reader,discovery,StatusTransport(publisher),build_reader,args.pin,
-                    accepted_deployments=accepted_deployments)
+                    accepted_deployments=accepted_deployments,
+                    historical_suites=historical_suites)
     # Single daemon: no concurrent key issuance/observer state.
     import fcntl
     lock=os.open(runtime.root/'runtime.lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
