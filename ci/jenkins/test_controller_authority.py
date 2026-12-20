@@ -79,8 +79,18 @@ class ControllerTest(unittest.TestCase):
     def test_success(self):
         self.success(); self.assertEqual(self.authority.evidence(self.b)['kind'],'controller-verified-pass-v1')
     def test_success_replays_mr30_maintenance_suite_counts(self):
-        self.success((9,19,8,27,34,20,18,12,24,10,35))
+        historical='f'*64
+        old_suites=(9,19,8,27,34,20,18,12,24,10,35)
+        self.enroll['deployment_sha256']=historical
+        put(self.run/'enrollment.json',self.enroll)
+        self.authority=ControllerAuthority(
+            self.root,self.read,'e'*64,accepted_deployments=(historical,),
+            historical_suites={historical:old_suites})
+        self.success(old_suites)
         self.assertEqual(self.authority.evidence(self.b)['kind'],'controller-verified-pass-v1')
+        self.authority=ControllerAuthority(
+            self.root,self.read,'e'*64,accepted_deployments=(historical,))
+        with self.assertRaises(Rejected): self.authority.evidence(self.b)
     def test_failure(self):
         self.failure(); self.assertEqual(self.authority.evidence(self.b)['failure'],'android_jvm')
     def test_operational_failure(self):

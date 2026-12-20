@@ -203,3 +203,74 @@ Jenkins read, job creation, build, status, or other remote operation occurred.
 Resolve the exact-tree documentation update through the protected gate, then
 refresh the one-shot candidate/tree/gate pins before another authorized run;
 do not bypass the clean-tree guard.
+
+## INK-275 ordinary retry integration — maintenance procedure (prepared, not deployed)
+
+This procedure applies only to the separately reviewed maintenance candidate
+based on `dabefab2029c86a1d8398347b2f4d0002368072e`. Do not modify the !31
+worktree or reuse its old pipeline/status as proof for this candidate. No
+deployment, Jenkins retry, status publication, or MR creation is recorded here.
+
+The trusted host CLI is part of the pinned deployment, not candidate SCM. After
+the implementation MR and its exact-candidate gates pass and the controlled
+deployment is approved, the owner may issue one retry authorization from an
+interactive administrative terminal using the current pinned deployment:
+
+```bash
+python3 -B -E -s <active-pinned-deployment>/ci/jenkins/retry_authorization.py issue \
+  --mr <MR_IID> \
+  --source-sha <SOURCE_SHA> \
+  --ref <SOURCE_BRANCH> \
+  --target-sha <CURRENT_DEVELOP_SHA> \
+  --build-number <NEW_JENKINS_BUILD_NUMBER>
+```
+
+Replace every placeholder from owner-verified GitLab/Jenkins observations. The
+command verifies it is running from the active pinned host deployment, reads the
+latest terminal journal for that exact MR/source/ref, derives the prior pipeline
+and job IDs from the journal, requires the new build number to increase, and
+prompts for an exact phrase containing the candidate and prior pipeline/job
+identity. It records the OS issuer identity and a 10-minute expiry. It does not
+read candidate variables, Jenkins build
+parameters, SCM files, or agent workspace files. One permit may be pending for
+the prior terminal attempt; expiry does not permit reusing the same build
+number. No permit is copied into the Jenkins request or agent dispatch.
+The owner and dispatcher share the existing host OS identity; the permit records
+that issuer identity and requires an interactive local operation. This is the
+trusted host-account boundary, not protection against compromise of that account
+or a compromised agent UID. Candidate code has no retry-auth field or access to
+the private host permit store.
+
+At runtime, the host privately and atomically retains a consumed audit record
+before it may call `Coordinator.start(b, retry=True)`. That call keeps its
+existing fresh-identity, terminal-journal, remote-history, build-order and
+pending-intent checks. A mismatch consumes no status POST; an uncertain POST is
+reconciled by the existing read-only recovery path and is never reposted.
+Pipelines, jobs, terminal statuses, journals, claims, enrollments, deployments,
+and prior audit records are retained.
+
+The focused runtime changes are limited to `status_coordinator.py`,
+`live_runtime.py`, `controller_authority.py`, and the new
+`retry_authorization.py`; `test_live_runtime.py` and
+`test_controller_authority.py` carry the focused probes. The inline request
+schema, `status_contract.py`, and `attempt_orchestration.py` are unchanged; no
+retry authorization is sent through the agent dispatch.
+
+For maintenance evidence, use the exact new candidate's source/tree/pins and
+allowlist; do not reuse !30's receipt, source identity, or authorization. The
+new controller suite tuple is
+`(9,19,8,27,34,20,18,12,24,10,55)` (236 Python suite tests plus 11 hook tests,
+247 total Python tests).
+Historical enrollments retain their own suite tuple only from the
+SHA256SUMS-pinned deployment's literal `controller_authority.py`; old results
+are never substituted for new-candidate evidence. The focused local retry and
+authorization selection passed 21 `unittest` cases; one case uses synthetic
+fixture data to verify historical suite-pin compatibility and does not replay a
+historical receipt or build. The full `ci/jenkins` suite, Gradle/JVM gate,
+device tests, smoke tests, maintenance build, and deployment were not run here.
+
+After any authorized integration and controlled deployment, re-read `develop`,
+MR !31 source/target, and the new ordinary pipeline/status identities. Preserve
+!31's commits and do not assume its previous SHA or pipeline remains valid. Do
+not retry the old candidate concurrently with validation against an updated
+target. Merge and auto-merge remain separate, unauthorized actions.
