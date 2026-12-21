@@ -4,6 +4,46 @@ Scope: native Kotlin/Compose client only. Flutter release maintenance uses
 its existing repository and workflow. GitLab project 90401187 is authoritative;
 GitHub is the downstream mirror. No release or production CI in this unit.
 
+## Historical operational acceptance — WU1.8 (2026-12-20)
+
+The owner-accepted WU1.8 operational closeout is tied to develop baseline
+`dabefab2029c86a1d8398347b2f4d0002368072e`. MR !30 integrated source
+`106840539dc6fe2226a7df7426b723431d1fce0b` (tree
+`adb5ba84d59a8e15b6a8b7231c778838e9f15daa`) with pipeline #3223422273
+`SUCCESS`. The sealed Maintenance-MR-30 #1 proof records 227 Python tests and
+28 JVM tests; it was not rerun. The trusted v2 dispatcher is deployed and
+verified persistent after restart with historical enrollment pins preserved
+(deployment manifest SHA-256 `5094cb8add09269e61543dd53946e8d87964469e6df243635b83b1f2ebb62acf`).
+MR !28 is closed without merge and its GitLab external pipeline #3220690162 is
+terminal `canceled`; Jenkins build #1 retains its original `FAILURE`. The Jenkins
+item was initially restored enabled. After final SCM indexing reported
+`SUCCESS`, the later owner readback confirmed `disabled=true`, `building=false`,
+and `queued=false`. The maintenance restore completed. Ordinary CI is enabled with a
+PeriodicFolderTrigger, and the owner-accepted final SCM indexing result is
+`SUCCESS`. Historical job/build records are retained; the final source filter
+excludes historical MR IIDs 1–30 from discovery. Do not conflate the initial
+enabled restoration with the later post-indexing owner readback (`disabled=true`);
+the item is idle and has no active or queued child build.
+
+Every eligible MR still requires a green pipeline and manual human review;
+automatic merges remain prohibited. The operational closeout does not claim a
+native mandatory GitLab approval rule. Mandatory Spotless/ktlint, native GitLab
+approval enforcement, and automatic-pruning improvements are separate INK-276
+technical follow-ups. The WU1.7C–WU1.7D sections below are historical development
+checkpoints, not the current deployment state.
+
+## Current integration checkpoint — 2026-12-21
+
+MR !32 is integrated at develop baseline `a4233f92557af7a024843b12f1bb6dbe99c6e7cc`.
+The trusted ordinary retry authorization implementation is part of this
+baseline. Its maintenance evidence is distinct from the earlier MR !30
+acceptance. See [CI finalization](qa/ci-finalization.md) for the runtime
+checkpoint and retry procedure.
+
+MR !31 still requires exact-candidate ordinary CI and manual review.
+Do not reuse a previous candidate's pipeline as acceptance evidence.
+WU1.8 final closure remains conditional on this delivery.
+
 ## WU1.7C: diagnostic baseline
 
 Controller Jenkins 2.580.3 LTS/JDK25 on hp-server-2; existing victus-android

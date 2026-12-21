@@ -41,7 +41,9 @@ authority was created (`mutation_outcome=not_started`). No review receipt
 or approval exists. The provider defect is recorded locally; the user
 selected continue without reporting, so no GitHub report was submitted.
 
-The last supplied journal snapshot for MR !28 build #1 reports
+The following paragraphs are a historical checkpoint, superseded by the
+owner-accepted operational closeout at the end of this document. The last
+supplied journal snapshot for MR !28 build #1 reports
 `phase=running`, `FINISH_INTENT=NO`, job/status `19135960750`, pipeline
 `3220690162`, response ID `19135960750`, and no observed terminal result.
 Fresh GitLab reads confirm MR !28 is closed/unmerged and pipeline #3220690162
@@ -204,6 +206,36 @@ Resolve the exact-tree documentation update through the protected gate, then
 refresh the one-shot candidate/tree/gate pins before another authorized run;
 do not bypass the clean-tree guard.
 
+## WU1.8 operational closeout — accepted evidence (2026-12-20)
+
+The later owner-accepted closeout supersedes the earlier blocked r3 preflight
+state above. MR !30 is integrated at develop baseline
+`dabefab2029c86a1d8398347b2f4d0002368072e`; source
+`106840539dc6fe2226a7df7426b723431d1fce0b` / tree
+`adb5ba84d59a8e15b6a8b7231c778838e9f15daa`. External pipeline #3223422273
+and Maintenance-MR-30 #1 both succeeded; the sealed proof records 227 Python
+tests and 28 JVM tests. The v2 dispatcher, historical enrollment pins,
+post-restart service identity (deployment manifest SHA-256
+`5094cb8add09269e61543dd53946e8d87964469e6df243635b83b1f2ebb62acf`), ordinary
+CI activation, and final SCM-indexing SUCCESS are owner-accepted evidence. No
+accepted build was repeated for this documentation closeout.
+
+MR !28 remains closed without merge; its GitLab external pipeline #3220690162
+is terminal `canceled`, and the protected restore evidence passes. Jenkins
+build #1 retains its original `FAILURE`. The Jenkins item was initially
+restored enabled; after final SCM indexing reported `SUCCESS`, the later owner
+readback confirmed `disabled=true`, `building=false`, and `queued=false`.
+Historical build/job records are preserved. The configured historical-IID
+filter excludes MR IIDs 1–30 from discovery. Keep the GitLab pipeline result,
+Jenkins build result and later Jenkins item-state readback distinct.
+
+Every eligible MR still requires a green pipeline and manual human review;
+automatic merges remain prohibited. The MR30 maintenance lane does not create
+a native approval rule. Mandatory Spotless/ktlint, native GitLab approval
+enforcement, and automatic-pruning improvements are deferred to INK-276. This
+document records the accepted operational result; the documentation-only
+closeout MR still needs its ordinary CI and manual review.
+
 ## INK-275 ordinary retry integration — maintenance procedure (prepared, not deployed)
 
 This procedure applies only to the separately reviewed maintenance candidate
@@ -274,3 +306,46 @@ MR !31 source/target, and the new ordinary pipeline/status identities. Preserve
 !31's commits and do not assume its previous SHA or pipeline remains valid. Do
 not retry the old candidate concurrently with validation against an updated
 target. Merge and auto-merge remain separate, unauthorized actions.
+
+## INK-275 runtime integration checkpoint (2026-12-21)
+
+The preceding MR30 operational closeout and MR32 maintenance procedure
+are retained as historical evidence. This checkpoint supersedes their
+deployment and current ordinary-CI state where applicable.
+
+MR !32 is integrated at develop baseline
+`a4233f92557af7a024843b12f1bb6dbe99c6e7cc`.
+The accepted maintenance candidate is
+`36aff8ad2e92bca09c7f06f1b351f14b2d1bf33b`.
+Maintenance-INK275-MR-32-R3 #1 and external pipeline #3225695735
+succeeded. The accepted maintenance gate records 247 Python tests
+and 28 JVM tests. Historical failed attempts remain preserved.
+
+The controlled persistent runtime activation succeeded with deployment
+manifest SHA-256
+`c177759560c6ee9ccc245674ce5f211da856d3250f53f41f9ccd4d859683957f`.
+The activation readiness check observed the initial lock-acquisition
+delay and passed on its second attempt. Independent readback verified
+the active and enabled service, exact deployment integrity, process
+ownership, executable arguments, main-PID lock ownership, stable
+invocation identity, and zero unexpected restarts.
+
+The trusted controller factory and historical enrollment compatibility
+were verified. Historical journals and terminal results remain preserved.
+The ordinary Multibranch remains intentionally disabled pending controlled
+MR !31 recovery and acceptance of the updated runtime.
+
+MR !31's previous successful pipeline belongs to an older source SHA.
+Its later external pipeline #3224619119 is canceled; Jenkins MR-31
+build #2 retains FAILURE. Neither result establishes success for the
+reconciled candidate against the current develop baseline.
+
+No retry permit has been issued for the reconciled candidate.
+The authorization requirement must be determined from its exact
+source/ref lineage and the trusted runtime contract before scheduling
+another ordinary build.
+
+WU1.8 and INK-275 remain open pending the required ordinary CI result,
+manual human review, operational acceptance, and final closeout.
+No native mandatory approval rule, automatic merge, release, or INK-276
+implementation is established by this checkpoint.

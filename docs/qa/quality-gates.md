@@ -1,5 +1,33 @@
 # WU1.7 — ordinary development quality gates
 
+## Historical operational acceptance — WU1.8
+
+The owner-accepted closeout is on develop baseline
+`dabefab2029c86a1d8398347b2f4d0002368072e`: MR !30 is integrated and its
+external pipeline #3223422273 passed. The sealed Maintenance-MR-30 #1 proof
+records 227 Python tests and 28 JVM tests; no accepted build was repeated.
+The v2 dispatcher is deployed and verified persistent after restart. GitLab
+MR !28 is terminal `canceled`, while Jenkins build #1 retains its original
+`FAILURE`. The Jenkins item was initially restored enabled; after final
+SCM-indexing `SUCCESS`, the later owner readback confirmed `disabled=true`,
+`building=false`, and `queued=false`. Historical MR jobs/builds remain
+preserved; the configured historical-IID filter excludes MR IIDs 1–30 from
+discovery.
+
+The ordinary pipeline must stay green, human review remains manual, and
+automatic merges are prohibited. The sections below are historical WU1.7C–D
+planning/acceptance snapshots. Mandatory Spotless/ktlint, native GitLab approval
+enforcement, and automatic pruning are deferred technical follow-ups for
+INK-276; this closeout does not implement them or claim that a native approval
+rule is currently enforced.
+
+## Current integration checkpoint
+
+MR !32 is integrated at `a4233f92557af7a024843b12f1bb6dbe99c6e7cc`.
+The previous MR !30 acceptance remains historical evidence.
+MR !31 requires its own ordinary green pipeline and manual review.
+See [CI finalization](ci-finalization.md) for the current runtime checkpoint.
+
 ## Local entry point
 
 Run `tools/validate` on an owner-reviewed, clean or fully staged source candidate.
@@ -33,7 +61,10 @@ Keep the two temporary DesignSystemPreview scroll tests until real feature tests
 replace their coverage. No repetitive manual preview validation is required for
 non-UI changes.
 
-## Jenkins adoption (not deployed)
+## Historical Jenkins adoption plan (pre-WU1.8)
+
+The following adoption notes describe the pre-WU1.8 state and are retained as
+history. Use the current integration checkpoint and CI finalization record.
 
 Reuse the controller/agent architecture from DevDigi Music, not its release
 promotion or signing implementation. GitLab is authoritative; GitHub is a mirror.

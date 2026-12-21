@@ -39,11 +39,15 @@ Commit: 9fd660c770ff321ae2d84c7b6476ea5686b92462
 - [x] WU1.1 Template adoption and ODD governance.
 - [x] WU1.2 Repository bootstrap and product identity.
 - [x] WU1.3 Build foundation and flavors (DEV build compatibility; STAGING/PROD validation remains pending).
-- [ ] WU1.4 Cinematic Canvas design system.
-- [ ] WU1.5 Application shell and navigation.
-- [ ] WU1.6 Networking foundation.
-- [ ] WU1.7 Quality gates and DEV health validation.
-- [ ] WU1.8 Review and closeout.
+- [x] WU1.4 Cinematic Canvas design system (owner accepted through WU1.4K; advanced accessibility transferred to WU3 / INK-277).
+- [x] WU1.5 Application shell and navigation (MR !5 integrated; tablet, navigation keyboard focus and automated Activity recreation transferred to WU3 / INK-277).
+- [x] WU1.6 Networking foundation (MR !6 integrated; documented STAGING/PRO and timeout/cancellation limitations remain deferred).
+- [x] WU1.7 Quality gates and DEV health validation (owner-accepted operational evidence).
+- [ ] WU1.8 Review and closeout (historical operational evidence accepted; documentation MR !31 still needs green ordinary CI and manual human review).
+
+WU1.1–WU1.7 foundation acceptance is complete. WU1.8 operational
+evidence is accepted; the remaining WU1 closeout gate recorded here
+is ordinary CI and manual human review of documentation MR !31.
 
 ## Constraints
 
@@ -276,7 +280,7 @@ Next: WU1.4 — Cinematic Canvas Design System.
 
 ## WU1.4A / WU1.4B — Cinematic Canvas design system
 
-Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+Status: OWNER-ACCEPTED through WU1.4K. This historical implementation-stage status is superseded by the later integrated acceptance below; its evidence is retained.
 
 Reference evidence was read from the pinned Flutter commit
 `baa6e304748c6a0dcbc9586d229eafa172a91334` (design tokens,
@@ -300,7 +304,8 @@ Decisions and discrepancies:
   under SIL OFL 1.1. No font download dependency or runtime
   network access was introduced.
 - Contrast assertions cover selected text/background pairs only;
-  no device rendering or full accessibility verification claimed.
+  this stage did not claim device rendering or full accessibility
+  verification. Advanced accessibility is transferred to WU3 / INK-277.
 
 Implemented scope: source tokens, light/dark palettes and Material
 3 mappings, local Plus Jakarta Sans font family, typography,
@@ -326,8 +331,8 @@ Files changed:
 Deterministic JVM tests were added for exact source colors,
 palette mappings, spacing/dimension invariants, typography values
 and selected text contrast. Per authorization, no Gradle build,
-lint, test, instrumentation compile or device check was run;
-owner validation remains pending. WU1.4C DEV assembly, lint,
+lint, test, instrumentation compile or device check was run at this stage.
+WU1.4C DEV assembly, lint,
 instrumentation APK compilation and five JVM tests were reported
 passed by the owner; they were not repeated. The last observed
 wrapper distribution is Gradle 9.9.4 (despite older 9.3.1
@@ -342,7 +347,7 @@ Flutter reference repository was read-only.
 
 ## WU1.4D — Bounded corrections
 
-Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+Status: OWNER-ACCEPTED through WU1.4K. This historical implementation-stage status is superseded by the later integrated acceptance below; its evidence is retained.
 
 Font provenance: official https://github.com/tokotype/PlusJakartaSans,
 release 2.7.1, commit `489ca9f6588fcf460c8c2fe1ec70c3d610363c98`.
@@ -374,13 +379,15 @@ Theme changes:
   future screen/component previews.
 
 Validation constraints: no Gradle build, lint or test was run for
-WU1.4D. WU1.4C gates are owner-reported PASS: DEV assembly, lint,
-instrumentation APK compilation and five JVM tests. For owner
-validation of this correction, run `./gradlew :app:assembleDevDebug`,
+WU1.4D itself. WU1.4C gates are owner-reported PASS: DEV assembly, lint,
+instrumentation APK compilation and five JVM tests. The historical owner
+validation commands were `./gradlew :app:assembleDevDebug`,
 `./gradlew :app:lintDevDebug`,
 `./gradlew :app:testDevDebugUnitTest`, and
-`./gradlew :app:assembleDevDebugAndroidTest`. Device rendering
-and full accessibility validation remain separate/not claimed.
+`./gradlew :app:assembleDevDebugAndroidTest`. Later WU1.4K
+integration evidence covers these DEV/instrumentation gates. Device
+rendering and full accessibility validation were separate/not claimed
+at this stage; advanced accessibility is transferred to WU3 / INK-277.
 
 
 ## WU1.4E — Owner-reported validation and active toolchain reconciliation
@@ -409,7 +416,7 @@ processor warning and Gradle deprecation warnings remain known.
 
 ## WU1.4F — Accessible Cinematic Canvas design system
 
-Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+Status: OWNER-ACCEPTED through WU1.4K. This historical implementation-stage status is superseded by the later integrated acceptance below; its evidence is retained.
 
 Brand, surface, score, gold and gradient source tokens remain
 unchanged. ColorScheme roles now use accessible functional
@@ -443,15 +450,19 @@ surface hierarchy using local preview content. Future screen and
 component accessibility requirements and deferred Reader
 requirements are recorded in the design-system inventory.
 
-No Gradle build, lint, test or device check was run for WU1.4F.
-The current owner-validation commands remain
+No Gradle build, lint, test or device check was run at the WU1.4F
+stage. The later WU1.4K integrated acceptance records the DEV and
+instrumentation gates plus 7/7 manual checks and 8/8 previews.
+Advanced accessibility beyond those recorded checks—including full
+conformance, adaptive runtime layout and reduced-motion review—is
+transferred to WU3 / INK-277; no complete accessibility claim is made.
+Historical command references remain:
 `./gradlew :app:assembleDevDebug`,
 `./gradlew :app:lintDevDebug`,
 `./gradlew :app:testDevDebugUnitTest`, and
-`./gradlew :app:assembleDevDebugAndroidTest`. Device rendering,
-TalkBack/keyboard/focus traversal, 200% rendered text, adaptive
-runtime layout, reduced motion and complete accessibility review
-remain owner validation gates.
+`./gradlew :app:assembleDevDebugAndroidTest`. The advanced accessibility
+checks listed above are transferred to WU3 / INK-277 by the owner; the
+specific WU1.4K manual checks remain accepted evidence.
 
 WU1.4F changed:
 - `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/DesignTokens.kt`
@@ -469,7 +480,7 @@ wrapper, SDK/Java configuration and MainActivity were not changed.
 
 ## WU1.4G — Owner-approved Cinematic Light palette
 
-Status: IMPLEMENTED / OWNER VALIDATION PENDING. WU1.4 is not complete.
+Status: OWNER-ACCEPTED through WU1.4K. This historical implementation-stage status is superseded by the later integrated acceptance below; its evidence is retained.
 
 The owner explicitly approved the final active Light palette
 after interactive comparison and required one shared UI/component
@@ -542,7 +553,9 @@ The preview still uses one shared content composable for both
 themes, 200% font scaling, compact/expanded/narrow/landscape, and
 the existing representative states. No Gradle command, lint, test,
 device execution, font, dependency or build configuration change
-was made for WU1.4G.
+was made at the WU1.4G stage. Later WU1.4K integration evidence
+covers the DEV and instrumentation gates; advanced accessibility is
+transferred to WU3 / INK-277.
 
 Changed files:
 - `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/DesignTokens.kt`
@@ -551,13 +564,17 @@ Changed files:
 - `docs/migration/design-system-inventory.md`
 - `odd/tasks/wu1-native-foundation.md`
 
-Owner validation remains pending. Expected commands:
+At this implementation stage owner validation remained pending. The
+later WU1.4K integrated acceptance covers the DEV and instrumentation
+gates and its recorded manual checks; advanced accessibility is
+transferred to WU3 / INK-277.
+Historical expected commands:
 `./gradlew :app:assembleDevDebug`,
 `./gradlew :app:lintDevDebug`,
 `./gradlew :app:testDevDebugUnitTest`, and
-`./gradlew :app:assembleDevDebugAndroidTest`. Device rendering,
-TalkBack/keyboard/focus traversal and accessibility verification
-remain outstanding.
+`./gradlew :app:assembleDevDebugAndroidTest`. Advanced accessibility
+beyond the recorded WU1.4K checks is transferred to WU3 / INK-277;
+no complete accessibility-conformance claim is made here.
 
 WU1.4G changed:
 - `app/src/main/java/dev/devdigi/inkscroller/core/designsystem/DesignTokens.kt`
@@ -619,8 +636,8 @@ Non-blocking observations:
   reporting no UID for androidx.test.services.
   Both instrumentation tests nevertheless passed.
 
-The WU1.4I technical validation is complete for DEV.
-Merge request review and integration remain pending.
+The WU1.4I technical validation is complete for DEV. The pre-integration
+status below is superseded by MR !3 integration evidence.
 
 Design-system visual acceptance, broader accessibility,
 STAGING/PRO validation, feature dependency graphs and
@@ -644,6 +661,9 @@ Source review found that interactiveBoundary was declared but not consumed
 by the original preview. The focus sample was only a static label.
 
 ## WU1.4K — Reusable components and accessibility
+
+Status: OWNER-ACCEPTED; this closes WU1.4. Advanced accessibility
+beyond the recorded checks is transferred to WU3 / INK-277.
 
 Owner authorized this bounded follow-up after the preview review.
 Extract primary and secondary text buttons, non-interactive card and surface.
@@ -693,8 +713,9 @@ Owner-reported manual acceptance:
 
 Total: 24 automated test cases and 7 manual checks passed.
 
-Eight original gallery previews were reviewed in WU1.4J.
-Individual component preview review remains pending.
+Eight original gallery previews were reviewed in WU1.4J. Owner
+reported 8/8 compact individual component previews reviewed during
+integration; no advanced accessibility conformance is claimed.
 
 ### Artifact recovery and revalidation
 
@@ -730,18 +751,21 @@ claim is made.
 No palette, typography, dependency, signing, release
 or infrastructure changes.
 
-Merge request review and integration remain pending.
+This pre-integration status is superseded by the MR !4 acceptance below.
 
 ### WU1.4K integration and acceptance — 2026-12-16
 
 MR !4 merged into develop at `98fddf7113e648a7bd184cae43043053b9c6cf3b`.
 Reviewed tree `e4d4fa1169aad67c42564d339ea19ad48d91faa3` preserved.
-18 JVM and 6 instrumentation tests passed; archived recovered APK revalidation passed.
-Owner reported 7/7 manual accessibility and 8/8 compact individual preview checks.
+Owner accepted WU1.4: 18 JVM tests, 6 instrumented tests, 7/7 manual
+checks and 8/8 individual previews passed; archived recovered APK
+revalidation passed.
 Original eight gallery previews were previously reviewed. The individual preview result
 is owner-reported, not independently inspected. No complete accessibility claim.
 Local integration and evidence checksums passed; main unchanged.
 This supersedes earlier pending integration and visual acceptance statements.
+Advanced accessibility is transferred to WU3 / INK-277; no complete
+accessibility-conformance claim is made.
 
 ## WU1.5A/B — Source route contract and initial shell candidate
 
@@ -756,10 +780,11 @@ Acceptance:
 - [x] DEV build, lint and JVM tests.
 - [x] Device navigation and regression tests.
 - [x] Owner-reported phone visual review and TalkBack.
-- [ ] Expanded/tablet review and navigation keyboard focus.
+- [ ] Expanded/tablet review and navigation keyboard focus (not run; transferred to WU3 / INK-277 by owner decision).
 - [x] Owner-reported selected-tab restoration after rotation and theme change.
-- [ ] Automated Activity recreation and future per-tab content restoration.
-- [ ] Owner review and integration.
+- [ ] Automated Activity recreation (not run; transferred to WU3 / INK-277 by owner decision).
+- [ ] Future per-tab content restoration (feature work, after real content exists).
+- [x] Owner review and integration (MR !5).
 
 ### WU1.5 validation — 2026-12-16
 
@@ -800,11 +825,10 @@ Total: 26 automated tests and 11 manual checks passed.
 Manual results are owner-reported; screenshots were not
 independently inspected for this shell candidate.
 
-Remaining verification:
+Transferred or deferred verification:
 
-- Expanded/tablet rendering.
-- Keyboard focus of navigation items.
-- Automated Activity recreation.
+- Expanded/tablet rendering and keyboard focus of navigation items: transferred to WU3 / INK-277 by owner decision; not claimed as run.
+- Automated Activity recreation: transferred to WU3 / INK-277 by owner decision; not claimed as run.
 - Per-tab content state restoration when real features exist.
 - Child navigation stacks and secondary destinations.
 
@@ -819,7 +843,7 @@ Token, button interaction and focus tests remain useful.
 No full accessibility, feature parity or production
 readiness claim is made.
 
-Merge request review and integration remain pending.
+This pre-integration pending status is superseded by the MR !5 integration reconciliation below.
 
 ### WU1.5 integration reconciliation — 2026-12-16
 
@@ -827,9 +851,10 @@ MR !5 merged into develop at `864c586011154995904fd0c5a7acdc2c9f0dc9d8`.
 Reviewed tree `4c7b04a57803708ff929a6e3626d9d97268913c7` preserved.
 26 automated tests and 11 owner-reported manual checks passed.
 Recovered local integration evidence and checksums passed; main unchanged.
-Tablet rendering, navigation keyboard focus and automated Activity recreation
-remain deferred to WU1 closeout; real content and child-stack state restoration
-and secondary route activation remain feature work. No full parity claim.
+WU1.5 is accepted. Tablet rendering, navigation keyboard focus and automated
+Activity recreation were not run and are transferred to WU3 / INK-277 by the
+owner's decision. Real content and child-stack state restoration and secondary
+route activation remain feature work. No full parity claim.
 This supersedes earlier pending integration status.
 
 ## WU1.6 — Network foundation candidate
@@ -843,7 +868,7 @@ Acceptance:
 - [x] Source reconciliation and candidate prepared.
 - [x] DEV build, lint and offline JVM tests.
 - [x] Physical-device startup regression and explicitly configured DEV health probe.
-- [ ] Owner review and integration.
+- [x] Owner review and integration (MR !6).
 
 ### WU1.6 validation — 2026-12-17
 
@@ -907,14 +932,14 @@ Limitations:
 No production requests, signing changes, public APK
 publication, Flutter changes or backend code changes.
 
-Owner merge acceptance and integration remain pending.
+This pre-integration pending status is superseded by the MR !6 integration reconciliation below.
 
 ### WU1.6 integration reconciliation — 2026-12-17
 
 MR !6 integrated into develop at `75acba2250d49b7f8997b5485213f73917112b3d`.
 Reviewed tree `459118402ff36b33648030d25fe90f4814eb8bb6` preserved.
 28 JVM, 8 device regression and one recovered opt-in live test passed.
-Owner approved merge; source branch retained; main unchanged.
+WU1.6 is owner-approved and integrated; source branch retained; main unchanged.
 Local closeout evidence checksums passed. STAGING/PRO, real timeout/cancellation
 coverage and auth/feature contracts remain deferred. Homelab allowlist persistence
 remains a separate infrastructure reconciliation. This supersedes pending MR status.
@@ -1500,3 +1525,65 @@ No changes to installed jobs, tokens, production or release authority by this MR
 18 new synthetic runtime/agent/spool tests extend the gate to 204 Python and 28
 Android JVM checks. A detached Groovy syntax compile is not execution or CPS
 acceptance. The original manual Pilot remains disabled and unchanged.
+
+## WU1.8 operational closeout and INK-276 start plan (2026-12-20)
+
+### Accepted operational closeout
+
+Owner-accepted evidence binds the closeout to develop baseline
+`dabefab2029c86a1d8398347b2f4d0002368072e`. MR !30 integrated source
+`106840539dc6fe2226a7df7426b723431d1fce0b` / tree
+`adb5ba84d59a8e15b6a8b7231c778838e9f15daa`; its external pipeline
+`3223422273` succeeded. Maintenance-MR-30 #1 succeeded with 227 Python tests
+and 28 JVM tests. The v2 dispatcher deployment, historical enrollment pins,
+service persistence after restart (deployment manifest SHA-256
+`5094cb8add09269e61543dd53946e8d87964469e6df243635b83b1f2ebb62acf`), MR !28
+terminal cancellation, ordinary CI activation, and final SCM indexing are
+accepted operational evidence; no accepted build was repeated for this
+documentation update.
+
+Jenkins build #1 for MR-28 retains its original `FAILURE`; GitLab's external
+pipeline #3220690162 is terminal `canceled`. The Jenkins item was initially
+restored enabled. After final SCM indexing reported `SUCCESS`, the later owner
+readback confirmed the item as `disabled=true`, `building=false`, and
+`queued=false`. Retain the build history and distinguish this later item-state
+readback from GitLab's terminal pipeline state. WU1.8 operational evidence does not establish
+native mandatory GitLab approval; Spotless/ktlint enforcement, native approval
+rules, and automatic-pruning improvements are separate INK-276 follow-ups.
+Pipeline success remains mandatory, human review remains manual, and automatic
+merges remain prohibited. The final documentary MR is still pending its own
+ordinary CI and manual review; no issue-state transition is implied here.
+
+### Subsequent MR !32 integration checkpoint
+
+MR !32 advanced develop to `a4233f92557af7a024843b12f1bb6dbe99c6e7cc`.
+The trusted retry authorization implementation and its maintenance evidence
+are separate from the historical MR !30 acceptance above.
+MR !31 must pass ordinary CI for its reconciled candidate and receive
+manual review before final WU1.8 closure.
+
+### INK-276 / WU2 plan (planning only)
+
+Reuse the canonical WU2.x order in `docs/migration/implementation-roadmap.md`
+and the contracts in the migration/API matrices. Do not add a new top-level WU
+or implement features in this closeout:
+
+1. **WU2.1 — Authentication lifecycle:** auth state, token handling, verified
+   state, and lifecycle boundaries.
+2. **WU2.2 — Access and preferences:** age/access/content-rating/demographic
+   policies and preference dependencies; complete before catalogue work.
+3. **WU2.3 — Home and catalogue:** Home, explore, catalogue, and search after
+   WU2.1–2.2.
+4. **WU2.4 — Manga detail:** detail, chapter lists, and language selection
+   after WU2.1–2.2.
+5. **WU2.5 — Library and account surfaces:** library, reading progress,
+   settings, profile, and account operations after WU2.1–2.2.
+6. **WU2.6 — Reader:** reader pages and controls after detail/library
+   foundations.
+7. **WU2.7 — Cross-cutting parity:** localization, adaptive UI, accessibility,
+   About, shared behavior, and parity integration.
+
+Treat the formatter, native approval, and pruning improvements above as
+separate technical follow-ups within INK-276, with their own compatibility,
+security, retention, and acceptance gates. INK-276 implementation remains
+unstarted by this documentation-only delivery.
