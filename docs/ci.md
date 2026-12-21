@@ -4,7 +4,7 @@ Scope: native Kotlin/Compose client only. Flutter release maintenance uses
 its existing repository and workflow. GitLab project 90401187 is authoritative;
 GitHub is the downstream mirror. No release or production CI in this unit.
 
-## Current operational status — WU1.8 closeout (2026-12-20)
+## Historical operational acceptance — WU1.8 (2026-12-20)
 
 The owner-accepted WU1.8 operational closeout is tied to develop baseline
 `dabefab2029c86a1d8398347b2f4d0002368072e`. MR !30 integrated source
@@ -31,6 +31,18 @@ native mandatory GitLab approval rule. Mandatory Spotless/ktlint, native GitLab
 approval enforcement, and automatic-pruning improvements are separate INK-276
 technical follow-ups. The WU1.7C–WU1.7D sections below are historical development
 checkpoints, not the current deployment state.
+
+## Current integration checkpoint — 2026-12-21
+
+MR !32 is integrated at develop baseline `a4233f92557af7a024843b12f1bb6dbe99c6e7cc`.
+The trusted ordinary retry authorization implementation is part of this
+baseline. Its maintenance evidence is distinct from the earlier MR !30
+acceptance. See [CI finalization](qa/ci-finalization.md) for the runtime
+checkpoint and retry procedure.
+
+MR !31 still requires exact-candidate ordinary CI and manual review.
+Do not reuse a previous candidate's pipeline as acceptance evidence.
+WU1.8 final closure remains conditional on this delivery.
 
 ## WU1.7C: diagnostic baseline
 

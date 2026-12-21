@@ -1,6 +1,6 @@
 # WU1.7 — ordinary development quality gates
 
-## Current operational status — WU1.8 closeout
+## Historical operational acceptance — WU1.8
 
 The owner-accepted closeout is on develop baseline
 `dabefab2029c86a1d8398347b2f4d0002368072e`: MR !30 is integrated and its
@@ -20,6 +20,13 @@ planning/acceptance snapshots. Mandatory Spotless/ktlint, native GitLab approval
 enforcement, and automatic pruning are deferred technical follow-ups for
 INK-276; this closeout does not implement them or claim that a native approval
 rule is currently enforced.
+
+## Current integration checkpoint
+
+MR !32 is integrated at `a4233f92557af7a024843b12f1bb6dbe99c6e7cc`.
+The previous MR !30 acceptance remains historical evidence.
+MR !31 requires its own ordinary green pipeline and manual review.
+See [CI finalization](ci-finalization.md) for the current runtime checkpoint.
 
 ## Local entry point
 
@@ -57,7 +64,7 @@ non-UI changes.
 ## Historical Jenkins adoption plan (pre-WU1.8)
 
 The following adoption notes describe the pre-WU1.8 state and are retained as
-history. Use the current operational status above for the accepted deployment.
+history. Use the current integration checkpoint and CI finalization record.
 
 Reuse the controller/agent architecture from DevDigi Music, not its release
 promotion or signing implementation. GitLab is authoritative; GitHub is a mirror.

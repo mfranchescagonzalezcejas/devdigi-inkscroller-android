@@ -43,7 +43,7 @@ Commit: 9fd660c770ff321ae2d84c7b6476ea5686b92462
 - [x] WU1.5 Application shell and navigation (MR !5 integrated; tablet, navigation keyboard focus and automated Activity recreation transferred to WU3 / INK-277).
 - [x] WU1.6 Networking foundation (MR !6 integrated; documented STAGING/PRO and timeout/cancellation limitations remain deferred).
 - [x] WU1.7 Quality gates and DEV health validation (owner-accepted operational evidence).
-- [ ] WU1.8 Review and closeout (operational evidence accepted; documentation MR !31 still needs green ordinary CI and manual human review).
+- [ ] WU1.8 Review and closeout (historical operational evidence accepted; documentation MR !31 still needs green ordinary CI and manual human review).
 
 WU1.1–WU1.7 foundation acceptance is complete. WU1.8 operational
 evidence is accepted; the remaining WU1 closeout gate recorded here
@@ -1553,6 +1553,14 @@ rules, and automatic-pruning improvements are separate INK-276 follow-ups.
 Pipeline success remains mandatory, human review remains manual, and automatic
 merges remain prohibited. The final documentary MR is still pending its own
 ordinary CI and manual review; no issue-state transition is implied here.
+
+### Subsequent MR !32 integration checkpoint
+
+MR !32 advanced develop to `a4233f92557af7a024843b12f1bb6dbe99c6e7cc`.
+The trusted retry authorization implementation and its maintenance evidence
+are separate from the historical MR !30 acceptance above.
+MR !31 must pass ordinary CI for its reconciled candidate and receive
+manual review before final WU1.8 closure.
 
 ### INK-276 / WU2 plan (planning only)
 

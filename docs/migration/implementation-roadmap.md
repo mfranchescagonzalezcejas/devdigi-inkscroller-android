@@ -1,6 +1,6 @@
 # Android migration roadmap and acceptance gates
 
-WU0 is historical. WU1.4–WU1.6 are owner-accepted and integrated through MRs !4–!6; WU1.7 operational evidence is accepted. WU1.8 operational closeout is recorded on develop baseline `dabefab2029c86a1d8398347b2f4d0002368072e`; its documentation MR !31 still requires ordinary CI and manual review. Tablet rendering, navigation keyboard focus, automated Activity recreation, and advanced accessibility were not all executed as WU1 acceptance and are transferred to WU3 / INK-277 by owner decision. INK-276/WU2 remains plan-only; implementation has not started. Its first slice is WU2.1 Authentication lifecycle. For source evidence see [baseline](flutter-baseline.md), [feature parity](feature-parity-matrix.md), [API inventory](api-contract-inventory.md), [design inventory](design-system-inventory.md), [test parity](test-parity-matrix.md), and [architecture proposal](../architecture/android-architecture-proposal.md).
+WU0 is historical. WU1.4–WU1.6 are owner-accepted and integrated through MRs !4–!6; WU1.7 operational evidence is accepted. WU1.8 historical operational acceptance is recorded on baseline `dabefab2029c86a1d8398347b2f4d0002368072e`. MR !32 subsequently advanced develop to `a4233f92557af7a024843b12f1bb6dbe99c6e7cc`; its documentation MR !31 still requires ordinary CI and manual review. Tablet rendering, navigation keyboard focus, automated Activity recreation, and advanced accessibility were not all executed as WU1 acceptance and are transferred to WU3 / INK-277 by owner decision. INK-276/WU2 remains plan-only; implementation has not started. Its first slice is WU2.1 Authentication lifecycle. For source evidence see [baseline](flutter-baseline.md), [feature parity](feature-parity-matrix.md), [API inventory](api-contract-inventory.md), [design inventory](design-system-inventory.md), [test parity](test-parity-matrix.md), and [architecture proposal](../architecture/android-architecture-proposal.md).
 
 ## Work units
 
@@ -43,6 +43,6 @@ Later units are proposed sequencing, not authorized implementation. Re-scope aft
 
 ## Immediate route
 
-1. Begin INK-276 / WU2 with WU2.1 Authentication lifecycle, followed by WU2.2 Access and preferences; preserve the ordering above.
+1. After WU1.8 closure and owner authorization, begin INK-276 / WU2 with WU2.1 Authentication lifecycle, followed by WU2.2 Access and preferences; preserve the ordering above.
 2. Keep feature implementation planning-only until its owner authorization and applicable acceptance criteria are recorded.
 3. Keep the transferred WU1 checks in WU3 / INK-277; do not claim automated recreation, tablet rendering, or navigation keyboard focus passed without execution evidence.
